@@ -15,7 +15,7 @@
   --ok:#22c55e; --slow:#f59e0b; --jam:#ef4444;
   --font:"Noto Sans Georgian",system-ui,-apple-system,"Segoe UI",sans-serif;
   --num:"Barlow Semi Condensed","Noto Sans Georgian",system-ui,sans-serif;
-  --r:20px; color-scheme:dark;
+  --r:20px; --glass:rgba(20,20,24,.94); color-scheme:dark;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -58,12 +58,12 @@ button{cursor:pointer}
 #map{position:absolute;inset:0;background:#111}
 #left{position:absolute;top:18px;left:18px;bottom:18px;width:min(460px,calc(100% - 120px));display:flex;flex-direction:column;gap:12px;z-index:5;pointer-events:none}
 #left > *{pointer-events:auto}
-.card{background:rgba(20,20,24,.96);border-radius:var(--r);box-shadow:0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(8px)}
+.card{background:var(--glass);border-radius:var(--r);box-shadow:0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(8px)}
 .searchRow{display:flex;gap:10px}
-.iconBtn{flex:none;width:68px;height:68px;border:0;border-radius:var(--r);background:rgba(20,20,24,.96);box-shadow:0 10px 30px rgba(0,0,0,.45);display:grid;place-items:center}
+.iconBtn{flex:none;width:68px;height:68px;border:0;border-radius:var(--r);background:var(--glass);box-shadow:0 10px 30px rgba(0,0,0,.45);display:grid;place-items:center}
 .iconBtn svg{width:28px;height:28px}
 #qWrap{position:relative;flex:1}
-#q{width:100%;height:68px;border:0;border-radius:var(--r);background:rgba(20,20,24,.96);box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:21px;font-weight:500;padding:0 60px 0 22px;outline:none;user-select:text}
+#q{width:100%;height:68px;border:0;border-radius:var(--r);background:var(--glass);box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:21px;font-weight:500;padding:0 60px 0 22px;outline:none;user-select:text}
 #q::placeholder{color:var(--muted);font-weight:400}
 #q:focus{box-shadow:0 0 0 3px var(--accent)}
 #qClear{position:absolute;right:8px;top:8px;width:52px;height:52px;border:0;background:transparent;color:var(--muted);font-size:28px}
@@ -97,14 +97,6 @@ button{cursor:pointer}
 .btn.star[aria-pressed="true"]{color:#facc15}
 
 /* turn card */
-#nav{overflow:hidden}
-#navMain{display:flex;gap:18px;align-items:center;padding:20px;background:var(--accent)}
-#navIcon{width:88px;height:88px;flex:none;color:#fff}
-#navDist{font:700 56px/1 var(--num);font-variant-numeric:tabular-nums;color:#fff}
-#navDist small{font-size:28px;margin-left:4px}
-#navText{font-size:20px;font-weight:500;line-height:1.3;margin-top:6px;color:#fff;text-wrap:balance}
-#navNext{padding:12px 20px;color:var(--muted);font-size:15px;display:flex;gap:10px;align-items:center}
-#navNext svg{width:26px;height:26px;color:var(--ink);flex:none}
 
 /* charger list */
 #chg{display:flex;flex-direction:column;min-height:0}
@@ -118,12 +110,28 @@ button{cursor:pointer}
 
 /* right rail */
 #rail{position:absolute;top:18px;right:18px;display:flex;flex-direction:column;gap:12px;z-index:5}
-.rb{width:76px;height:76px;border:0;border-radius:50%;background:rgba(20,20,24,.96);box-shadow:0 10px 30px rgba(0,0,0,.45);display:grid;place-items:center;color:var(--ink)}
+.rb{width:76px;height:76px;border:0;border-radius:50%;background:var(--glass);box-shadow:0 10px 30px rgba(0,0,0,.45);display:grid;place-items:center;color:var(--ink)}
 .rb svg{width:30px;height:30px}
 .rb[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 
 /* bottom trip bar + speed */
-#trip{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;z-index:5;display:flex;align-items:center;padding:10px 10px 10px 18px}
+#mapView{color:var(--ink)}
+#mapView.day{--bg:#eef0f3;--panel:#ffffff;--panel2:#eceff3;--ink:#15171b;--muted:#5d6470;--line:#d9dde3;--glass:rgba(255,255,255,.95);color-scheme:light}
+#mapView.day .card,#mapView.day .rb,#mapView.day .iconBtn,#mapView.day #q{box-shadow:0 8px 24px rgba(20,30,50,.18)}
+#nav{overflow:hidden;width:min(420px,100%)}
+#navMain{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;padding:16px 18px}
+#navIcon{width:76px;height:76px;flex:none;color:#fff;background:var(--accent);border-radius:20px;padding:10px}
+#navDist{font:700 50px/1 var(--num);font-variant-numeric:tabular-nums}
+#navDist small{font-size:24px;margin-left:4px;color:var(--muted)}
+#navText{font-size:18px;font-weight:500;line-height:1.3;margin-top:6px;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#navNext{margin:0 18px;padding:10px 0;border-top:1px solid var(--line);color:var(--muted);font-size:15px;display:flex;gap:10px;align-items:center}
+#navNext span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#navNext svg{width:24px;height:24px;color:var(--ink);flex:none}
+#trip{display:flex;align-items:center;gap:4px;padding:10px 10px 10px 4px;border-top:1px solid var(--line);margin:0 0}
+#trip .stat{font-size:26px;padding:2px 12px;flex:1}
+#btnEnd{height:52px;width:52px;padding:0;border-radius:14px;font-size:22px;flex:none}
+#street{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:5;padding:12px 26px;font-size:20px;font-weight:600;max-width:min(560px,calc(100% - 300px));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bView span{font:700 20px var(--num)}
 .stat{padding:2px 22px;text-align:center;font:700 36px/1.05 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
 .stat small{display:block;font:400 13px var(--font);color:var(--muted)}
 .stat + .stat{border-left:1px solid var(--line)}
@@ -161,7 +169,8 @@ button{cursor:pointer}
 .addTile{justify-content:flex-start;gap:10px}
 .addTile input{height:50px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px;user-select:text;color:var(--ink)}
 .addTile .btn{height:52px}
-#rail{max-height:calc(100% - 36px);overflow-y:auto;padding:2px}
+#rail{padding:2px}
+@media (max-height:820px){#rail .rb{width:62px;height:62px}#rail{gap:8px}}
 #radar{position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:16px;padding:12px 22px 12px 12px;background:#b91c1c;color:#fff}
 #radar .lim{width:68px;height:68px;border-radius:50%;background:#fff;border:7px solid #ef4444;display:grid;place-items:center;color:#111;font:700 28px var(--num)}
 #radar b{font:700 38px/1 var(--num);display:block}
@@ -179,7 +188,7 @@ button{cursor:pointer}
 #toast{position:absolute;left:50%;transform:translateX(-50%);bottom:150px;z-index:50;background:var(--ink);color:var(--bg);padding:14px 22px;border-radius:14px;font-size:17px;max-width:min(620px,calc(100% - 32px));text-align:center}
 @media (max-width:760px){
   #left{width:calc(100% - 112px)}
-  #trip{left:18px;right:18px;transform:none;justify-content:space-between;padding-left:8px}
+  #street{max-width:calc(100% - 140px);left:18px;transform:none;font-size:16px}
   .stat{font-size:24px;padding:2px 8px}
   #speed{bottom:110px;width:90px;height:90px}#speed b{font-size:36px}
 }
@@ -236,6 +245,12 @@ button{cursor:pointer}
         <div style="min-width:0"><div id="navDist"></div><div id="navText"></div></div>
       </div>
       <div id="navNext"></div>
+      <div id="trip">
+        <div class="stat"><span id="tArr">--:--</span><small data-t="arrival">arrival</small></div>
+        <div class="stat"><span id="tMin">–</span><small data-t="min">min</small></div>
+        <div class="stat"><span id="tKm">–</span><small data-t="km">km</small></div>
+        <button class="btn end" id="btnEnd" aria-label="End">✕</button>
+      </div>
     </div>
 
     <div id="chg" class="card" hidden>
@@ -252,6 +267,7 @@ button{cursor:pointer}
     <button class="rb" id="bEngine" aria-pressed="false" title="Engine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10h2V8h4V6h4v2h3l2 3h2v5h-2l-2 3H9l-2-2H4z" fill="currentColor" fill-opacity=".25"/><path d="M4 10h2V8h4V6h4v2h3l2 3h2v5h-2l-2 3H9l-2-2H4z"/></svg></button>
     <button class="rb" id="bCam" aria-pressed="true" title="Speed cameras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></button>
     <button class="rb" id="bCamAdd" title="Add camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="8" width="12" height="9" rx="2"/><path d="m14 11 4-2.5v8L14 14"/><path d="M19 2v6M16 5h6"/></svg></button>
+    <button class="rb" id="bView" hidden title="3D / 2D"><span>3D</span></button>
     <button class="rb" id="bMe" aria-pressed="true" title="Center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
   </div>
 
@@ -269,12 +285,7 @@ button{cursor:pointer}
     <span><i style="background:var(--jam)"></i><span data-t="jam">Jam</span></span>
   </div>
 
-  <div id="trip" class="card" hidden>
-    <div class="stat"><span id="tArr">--:--</span><small data-t="arrival">arrival</small></div>
-    <div class="stat"><span id="tMin">–</span><small data-t="min">min</small></div>
-    <div class="stat"><span id="tKm">–</span><small data-t="km">km</small></div>
-    <button class="btn end" id="btnEnd" style="margin-left:12px" data-t="end">End</button>
-  </div>
+  <div id="street" class="card" hidden></div>
   <div id="speed" class="card"><b id="spd">0</b><small data-t="kmh">km/h</small></div>
 </section>
 
@@ -296,6 +307,8 @@ button{cursor:pointer}
       <p data-t="setupText">The map, live traffic, search and chargers run on Google Maps Platform.</p>
       <ol><li>console.cloud.google.com → APIs &amp; Services</li><li>Maps JavaScript API · Routes API · Places API (New)</li><li>Credentials → API key → <code>mikheilkvezereli.github.io/*</code></li></ol>
       <input id="keyIn" type="text" spellcheck="false" autocomplete="off" placeholder="AIza…">
+      <p data-t="mapIdHelp">3D and rotating map: Google Maps Platform → Map Management → Create Map ID → JavaScript, Vector, tilt + rotation on. Street names: enable Geocoding API.</p>
+      <input id="mapIdIn" type="text" spellcheck="false" autocomplete="off" placeholder="Map ID">
     </div>
     <div class="card setCard">
       <h2 data-t="voiceTitle">Georgian voice (Azure)</h2>
@@ -356,7 +369,7 @@ const T = {
       routeFail:"Could not build a route.",searchFail:"Search failed. Check internet or API key.",rerouting:"Rerouting",
       arrived:"You have arrived",started:"Route started",updated:"Traffic updated",chgNone:"No chargers found here.",chgFail:"Chargers could not load.",noLive:"no live status",settings:"Settings",voiceTitle:"Georgian voice (Azure)",azHelp:"portal.azure.com → Create resource → Speech → Pricing tier Free F0. Copy KEY 1 and the Location/Region (e.g. westeurope).",
       camsTitle:"Speed cameras (Firebase)",fbHelp:"console.firebase.google.com → new project → Firestore Database → Create. Paste the Project ID and the Web API key (Project settings → General). Security rules are in the README.",
-      test:"Test",camsLoaded:"Cameras",shared:"shared",noFb:"Firebase not set",addCamHintMap:"Move the map so the red circle is on the camera, then pick its speed limit.",camAhead:"Speed camera ahead",addCam:"Add speed camera",addCamHint:"Added at your location and driving direction. Everyone using the app will see it.",cancel:"Cancel",
+      test:"Test",mapIdHelp:"3D and rotating map: Google Maps Platform → Map Management → Create Map ID → JavaScript, Vector, tick Tilt and Rotation. Street names: also enable Geocoding API.",needMapId:"3D and rotating map need a Map ID — add it in Settings.",camsLoaded:"Cameras",shared:"shared",noFb:"Firebase not set",addCamHintMap:"Move the map so the red circle is on the camera, then pick its speed limit.",camAhead:"Speed camera ahead",addCam:"Add speed camera",addCamHint:"Added at your location and driving direction. Everyone using the app will see it.",cancel:"Cancel",
       fbNeeded:"Shared cameras need Firebase — add it in Settings.",camFail:"Could not save the camera.",camAdded:"Camera added. Thank you!",saved2:"Saved",
       wStorm:"Thunderstorm",wSnow:"Snow",wIce:"Ice risk",wHeavyRain:"Heavy rain",wFog:"Fog",atArrival:"At arrival",edit:"Edit",done:"Done",addLink:"Add a link",linkName:"Name",add:"Add",voiceFail:"Azure voice failed: ",outOfOrder:"out of order",ocmLabel:"Open Charge Map key (optional, more chargers)",
       available:"free",busy:"busy",connectors:"connectors",keyBad:"Google rejected the API key. Check it and the enabled APIs.",
@@ -372,7 +385,7 @@ const T = {
       routeFail:"მარშრუტი ვერ აიგო.",searchFail:"ძებნა ვერ მოხერხდა. შეამოწმე ინტერნეტი ან API გასაღები.",rerouting:"მარშრუტი ხელახლა იგება",
       arrived:"მიხვედით",started:"მარშრუტი დაიწყო",updated:"საცობები განახლდა",chgNone:"აქ დამტენი ვერ მოიძებნა.",chgFail:"დამტენები ვერ ჩაიტვირთა.",noLive:"სტატუსი უცნობია",settings:"პარამეტრები",voiceTitle:"ქართული ხმა (Azure)",azHelp:"portal.azure.com → Create resource → Speech → Pricing tier: Free F0. დააკოპირე KEY 1 და Location/Region (მაგ. westeurope).",
       camsTitle:"რადარები (Firebase)",fbHelp:"console.firebase.google.com → ახალი პროექტი → Firestore Database → Create. ჩასვი Project ID და Web API key (Project settings → General). წესები README-შია.",
-      test:"მოსმენა",camsLoaded:"რადარები",shared:"საერთო",noFb:"Firebase არ არის მითითებული",addCamHintMap:"გადაწიე რუკა ისე, რომ წითელი წრე კამერაზე იყოს, მერე აირჩიე ლიმიტი.",camAhead:"წინ სიჩქარის კამერაა",addCam:"რადარის დამატება",addCamHint:"დაემატება შენს ადგილას და მოძრაობის მიმართულებით. ყველა მომხმარებელი დაინახავს.",cancel:"გაუქმება",
+      test:"მოსმენა",mapIdHelp:"3D და მბრუნავი რუკა: Google Maps Platform → Map Management → Create Map ID → JavaScript, Vector, მონიშნე Tilt და Rotation. ქუჩის სახელისთვის ჩართე Geocoding API.",needMapId:"3D და მბრუნავ რუკას Map ID სჭირდება — დაამატე პარამეტრებში.",camsLoaded:"რადარები",shared:"საერთო",noFb:"Firebase არ არის მითითებული",addCamHintMap:"გადაწიე რუკა ისე, რომ წითელი წრე კამერაზე იყოს, მერე აირჩიე ლიმიტი.",camAhead:"წინ სიჩქარის კამერაა",addCam:"რადარის დამატება",addCamHint:"დაემატება შენს ადგილას და მოძრაობის მიმართულებით. ყველა მომხმარებელი დაინახავს.",cancel:"გაუქმება",
       fbNeeded:"საერთო რადარებისთვის Firebase საჭიროა — დაამატე პარამეტრებში.",camFail:"რადარი ვერ შეინახა.",camAdded:"რადარი დაემატა. მადლობა!",saved2:"შენახულია",
       wStorm:"ჭექა-ქუხილი",wSnow:"თოვლი",wIce:"მოყინვის საფრთხე",wHeavyRain:"ძლიერი წვიმა",wFog:"ნისლი",atArrival:"ჩასვლისას",edit:"რედაქტირება",done:"მზადაა",addLink:"ბმულის დამატება",linkName:"სახელი",add:"დამატება",voiceFail:"Azure ხმა ვერ ჩაირთო: ",outOfOrder:"არ მუშაობს",ocmLabel:"Open Charge Map გასაღები (არასავალდებულო, მეტი დამტენი)",
       available:"თავისუფალი",busy:"დაკავებული",connectors:"შტეფსელი",keyBad:"Google-მა API გასაღები არ მიიღო. შეამოწმე გასაღები და ჩართული API-ები.",
@@ -492,21 +505,76 @@ function loadMaps(){
   });
   return loadMaps.p;
 }
+let MAPID = store.get("mapId","");
+function sunElev(lat, lng, d=new Date()){   // degrees above horizon (low-precision solar position)
+  const r=Math.PI/180, J=d/864e5+2440587.5-2451545, g=(357.529+0.98560028*J)*r, q=280.459+0.98564736*J;
+  const L=(q+1.915*Math.sin(g)+0.020*Math.sin(2*g))*r, e=(23.439-0.00000036*J)*r;
+  const dec=Math.asin(Math.sin(e)*Math.sin(L)), ra=Math.atan2(Math.cos(e)*Math.sin(L), Math.cos(L));
+  const ha=((280.46061837+360.98564736629*J+lng)*r) - ra;
+  return Math.asin(Math.sin(lat*r)*Math.sin(dec)+Math.cos(lat*r)*Math.cos(dec)*Math.cos(ha))/r;
+}
+const isNight = () => { const p=S.pos||START; return sunElev(p.lat,p.lng) < -3; };
+let night = isNight();
+function mapOptions(){
+  const base = {disableDefaultUI:true, gestureHandling:"greedy", clickableIcons:false, backgroundColor: night?"#16161b":"#eef0f3"};
+  if(MAPID) return {...base, mapId:MAPID, renderingType:"VECTOR", colorScheme: night?"DARK":"LIGHT"};
+  return {...base, styles: night?DARK:[]};
+}
+function applyDayNight(){
+  const n = isNight(); $("mapView").classList.toggle("day", !n);
+  if(n === night || !map) { night = n; return; }
+  night = n;
+  if(!MAPID){ map.setOptions({styles: night?DARK:[]}); return; }
+  // colour scheme of a vector map is fixed at creation: rebuild and move every overlay across
+  const cam = {center:map.getCenter(), zoom:map.getZoom(), heading:map.getHeading()||0, tilt:map.getTilt()||0};
+  map = new google.maps.Map($("map"), {...mapOptions(), ...cam});
+  hookMap();
+  if(S.traffic) trafficLayer.setMap(map);
+  [carMarker, destMarker, ...routeLines].forEach(o => o && o.setMap(map));
+  chgMarkers.forEach(m => m.setMap(S.showChg?map:null)); camMarkers.forEach(m => m.setMap(camOn?map:null));
+}
+function hookMap(){ map.addListener("dragstart", () => setFollow(false)); }
 function initMap(){
-  map = new google.maps.Map($("map"), {center:S.pos||START, zoom:14, styles:DARK, disableDefaultUI:true, gestureHandling:"greedy", clickableIcons:false, backgroundColor:"#16161b"});
+  map = new google.maps.Map($("map"), {center:S.pos||START, zoom:14, ...mapOptions()});
+  $("mapView").classList.toggle("day", !night);
+  setInterval(applyDayNight, 60000);
   trafficLayer = new google.maps.TrafficLayer(); trafficLayer.setMap(map);
   carMarker = new google.maps.Marker({map, position:S.pos||START, visible:!!S.pos, zIndex:999, clickable:false,
     icon:{path:google.maps.SymbolPath.FORWARD_CLOSED_ARROW, scale:7, fillColor:"#3E6AE1", fillOpacity:1, strokeColor:"#fff", strokeWeight:2.5, rotation:0}});
-  map.addListener("dragstart", () => setFollow(false));
+  hookMap();
   startGeo();
   loadCams();
 }
-function setFollow(on){ S.follow=on; $("bMe").setAttribute("aria-pressed", on); if(on && S.pos && map){ map.panTo(S.pos); if(S.nav) map.setZoom(17); } }
+function setFollow(on){ S.follow=on; $("bMe").setAttribute("aria-pressed", on); if(on && S.pos && map){ if(S.nav) follow(S.pos, true); else map.panTo(S.pos); } }
+/* ---------- driving camera: 3D or 2D, map turns with the car ---------- */
+S.view = store.get("view","3d");
+function ahead(p, brg, m){ const r=Math.PI/180; return {lat:p.lat+m*Math.cos(brg*r)/111320, lng:p.lng+m*Math.sin(brg*r)/(111320*Math.cos(p.lat*r))}; }
+let anim = 0, mk = null;   // mk: marker position being animated
+function follow(p, now){
+  if(!map) return;
+  const rot = S.nav && MAPID;
+  const head = S.heading||0, tilt = rot && S.view==="3d" ? 62 : 0, zoom = rot && S.view==="3d" ? 18 : 17;
+  const to = {center: rot ? ahead(p, head, S.view==="3d" ? 70 : 45) : p, heading: rot ? head : 0, tilt, zoom: S.nav ? zoom : map.getZoom()};
+  const c=map.getCenter(), from = {center:{lat:c.lat(),lng:c.lng()}, heading:map.getHeading()||0, tilt:map.getTilt()||0, zoom:map.getZoom()};
+  const mFrom = mk || p, D = now ? 1 : 950, t0 = performance.now();
+  cancelAnimationFrame(anim);
+  const step = ts => {
+    const k = Math.min(1, (ts-t0)/D), e = k<1 ? k*(2-k) : 1, dh = ((to.heading-from.heading+540)%360)-180;
+    mk = {lat:mFrom.lat+(p.lat-mFrom.lat)*e, lng:mFrom.lng+(p.lng-mFrom.lng)*e};
+    if(carMarker){ carMarker.setPosition(mk); const ic=carMarker.getIcon(); ic.rotation = head - (from.heading+dh*e); carMarker.setIcon(ic); }
+    if(S.follow) map.moveCamera({center:{lat:from.center.lat+(to.center.lat-from.center.lat)*e, lng:from.center.lng+(to.center.lng-from.center.lng)*e},
+      heading:from.heading+dh*e, tilt:from.tilt+(to.tilt-from.tilt)*e, zoom:from.zoom+(to.zoom-from.zoom)*e});
+    if(k<1) anim = requestAnimationFrame(step);
+  };
+  anim = requestAnimationFrame(step);
+}
+function setView(v){ S.view=v; store.set("view",v); $("bView").firstChild.textContent = v==="3d" ? "2D" : "3D"; if(S.pos) follow(S.pos); }
 function setTraffic(on){ S.traffic=on; $("bTraffic").setAttribute("aria-pressed",on); if(trafficLayer) trafficLayer.setMap(on?map:null); }
 function setChargers(on){ S.showChg=on; $("bChg").setAttribute("aria-pressed",on); chgMarkers.forEach(m=>m.setMap(on?map:null)); if(on && !chgMarkers.length) loadChargers(true); }
 $("bTraffic").onclick = () => { setTraffic(!S.traffic); $("legend").hidden = !S.traffic || S.nav || location.hash!=="#traffic"; };
 $("bChg").onclick = () => setChargers(!S.showChg);
 $("bMe").onclick = () => setFollow(true);
+$("bView").onclick = () => setView(S.view==="3d" ? "2d" : "3d");
 $("bVoice").setAttribute("aria-pressed", S.voice);
 $("bEngine").onclick = () => { if(window.Engine) Engine.toggle(); };
 $("bVoice").onclick = () => { S.voice=!S.voice; store.set("voice",S.voice); $("bVoice").setAttribute("aria-pressed",S.voice); if(S.voice) beep(1); };
@@ -520,7 +588,8 @@ function startGeo(){
     e => { if(e.code===1) toast(t("locDenied")); }, {enableHighAccuracy:true, maximumAge:1000, timeout:20000});
 }
 function onPos(p, speedMs, head){
-  if(S.pos && (head==null || isNaN(head))){ if(dist(S.pos,p)>3) S.heading = bearing(S.pos,p); } else if(head!=null && !isNaN(head)) S.heading = head;
+  const slow = speedMs!=null && !isNaN(speedMs) && speedMs < 1.5;
+  if(!slow){ if(S.pos && (head==null || isNaN(head))){ if(dist(S.pos,p)>3) S.heading = bearing(S.pos,p); } else if(head!=null && !isNaN(head)) S.heading = head; }
   const first = !S.pos; S.pos = p;
   const now = Date.now();
   if(speedMs!=null && !isNaN(speedMs)) S.speed = speedMs*3.6;
@@ -528,8 +597,8 @@ function onPos(p, speedMs, head){
   S.lastFix = {p, t:now};
   document.dispatchEvent(new CustomEvent("gd-speed", {detail:{kmh:S.speed, real:!S.simTimer}}));
   $("spd").textContent = Math.round(S.speed);
-  if(carMarker){ carMarker.setPosition(p); carMarker.setVisible(true); const ic=carMarker.getIcon(); ic.rotation=S.heading; carMarker.setIcon(ic); }
-  if(map && (S.follow || first)) map.panTo(p);
+  if(carMarker) carMarker.setVisible(true);
+  if(map) follow(p, first);
   if(S.nav) updateNav();
   checkCams();
   if(first) wxHome();
@@ -660,7 +729,8 @@ $("btnStar").onclick = () => {
 };
 function endRoute(){
   stopSim(); S.nav=false; S.dest=null; S.routes=[]; clearLines(); if(destMarker){ destMarker.setMap(null); destMarker=null; }
-  ["preview","nav","trip"].forEach(id=>$(id).hidden=true);
+  ["preview","nav","street","bView"].forEach(id=>$(id).hidden=true);
+  if(map){ cancelAnimationFrame(anim); map.moveCamera({heading:0, tilt:0}); }
   $("q").value=""; $("qClear").hidden=true; $("qWrap").hidden=false;
   clearInterval(S.refreshTimer);
   if(location.hash==="#chargers") { $("chg").hidden=false; }
@@ -672,9 +742,10 @@ $("btnGo").onclick = () => {
   const r = S.routes[S.sel]; S.routes=[r]; S.sel=0; drawRoutes();
   S.nav=true; S.steps=r.steps; S.path=r.path; S.stepIdx=0; S.spoken={}; S.nearIdx=0; S.offCount=0;
   $("preview").hidden=true; $("results").hidden=true; $("legend").hidden=true; $("chg").hidden=true;
-  $("qWrap").hidden=true; $("nav").hidden=false; $("trip").hidden=false;
+  $("qWrap").hidden=true; $("nav").hidden=false; $("bView").hidden=false; S.streetStep=-1; $("street").hidden=true;
+  if(!MAPID && !store.get("mapIdNag",false)){ store.set("mapIdNag",true); toast(t("needMapId"), 6000); }
   beep(1); speak(t("started"));
-  setFollow(true); map.setZoom(17);
+  setView(S.view); setFollow(true);
   if(S.sim || !S.pos) startSim();
   clearInterval(S.refreshTimer);
   S.refreshTimer = setInterval(refreshTraffic, 4*60*1000);  // re-check traffic every 4 min
@@ -697,6 +768,7 @@ function updateNav(){
   if(best>70){ if(++S.offCount>=3) return reroute(); } else S.offCount=0;
   // the maneuver of step k+1 happens at the end of step k
   while(S.stepIdx < S.steps.length-1 && dist(p, S.steps[S.stepIdx].end) < 25) S.stepIdx++;
+  if(S.streetStep !== S.stepIdx && dist(p, S.steps[S.stepIdx].start) > 40){ S.streetStep = S.stepIdx; streetName(p); }
   const cur=S.steps[S.stepIdx], next=S.steps[S.stepIdx+1], last=!next;
   const dm = dist(p, cur.end), f=fmtDist(dm);
   const man = last ? "DESTINATION" : next.man, text = last ? (S.dest.name) : (next.text||"");
@@ -723,6 +795,15 @@ function updateNav(){
   else if(S.speed>70 && dm<650 && dm>420 && !sp.d500){ sp.d500=1; beep(1); say(LANG==="ka"?"500 მეტრში":"In 500 meters,"); }
   // trim driven part of the line
   if(bi>0 && bi % 3 === 0) drawActive(S.routes[0], bi);
+}
+let geocoder=null, geoOff=false;
+function streetName(p){
+  if(geoOff || !window.google) return;
+  geocoder = geocoder || new google.maps.Geocoder();
+  geocoder.geocode({location:p}).then(({results}) => {
+    let name=""; for(const r of results||[]){ const c=(r.address_components||[]).find(a=>a.types.includes("route")); if(c){ name=c.long_name; break; } }
+    $("street").textContent = name; $("street").hidden = !name || !S.nav;
+  }).catch(e => { if(/DENIED|not authorized|not activated/i.test(String(e && (e.code||e.message)))) geoOff = true; });
 }
 let rerouting=false;
 async function reroute(){
@@ -1091,7 +1172,7 @@ $("bCam").onclick = () => { camOn = !camOn; store.set("camOn", camOn); drawCams(
 
 /* ============ settings ============ */
 function fillSettings(){
-  $("keyIn").value = KEY; $("ocmIn").value = store.get("ocmKey","");
+  $("keyIn").value = KEY; $("ocmIn").value = store.get("ocmKey",""); $("mapIdIn").value = MAPID;
   $("azKey").value = AZ.key; $("azRegion").value = AZ.region; $("azVoice").value = AZ.voice;
   $("fbProject").value = FB.project; $("fbKey").value = FB.key;
 }
@@ -1105,7 +1186,8 @@ $("azTest").onclick = () => { readSettings(); if(!AZ.key){ toast(t("voiceFail")+
   azureSay("გამარჯობა! 300 მეტრში მოუხვიეთ მარჯვნივ, რუსთაველის გამზირზე.").catch(e => toast(t("voiceFail")+e.message, 6000)); };
 $("keySave").onclick = () => {
   readSettings();
-  const v=$("keyIn").value.trim(), changed = v && v!==KEY;
+  const mid=$("mapIdIn").value.trim(), midChanged = mid!==MAPID; MAPID=mid; store.set("mapId",mid);
+  const v=$("keyIn").value.trim(), changed = (v && v!==KEY) || midChanged;
   if(v){ KEY=v; store.set("key",v); }
   toast(t("saved2"), 1500);
   if(mapsReady) loadCams();

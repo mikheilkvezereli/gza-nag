@@ -14,6 +14,7 @@ Navigation home screen for the Tesla browser. Map, live traffic, EV chargers and
 | Saved | Starred and recent destinations (stored in the browser) | — |
 | Weather | Temperature on the home screen; in route preview the weather at arrival and a warning for snow, ice, storms, heavy rain or fog along the route at the time you'll pass | Open-Meteo (free, no key) |
 | Speed cameras | Cameras from OpenStreetMap + a shared list anyone can add to (📷+ button, pick the limit). Alert 500 m ahead in your direction, voice + limit sign, speed turns red when over | Overpass, Firebase Firestore |
+| Driving view | 3D or 2D map that turns with the car (button on the right), smooth camera, compact turn card with ETA, current street name at the bottom, automatic day/night colours by the sun | Map ID (vector map), Geocoding API |
 | Home tiles | ✎ Edit: move, hide, add your own links (Netflix included) | — |
 | YouTube | Opens youtube.com | — |
 | Games | Snake, Blocks, 2048, Highway racer, Georgia quiz (44 questions), Tic-tac-toe and Connect Four for 2 players. Locks while driving (GPS > 5 km/h) | — |
@@ -29,6 +30,12 @@ Navigation home screen for the Tesla browser. Map, live traffic, EV chargers and
 5. Add the key in one of two ways:
    - Open the site, tap the 🔑 button and paste it. It is stored only in that browser.
    - Or put it in `DEFAULT_KEY` at the top of the script in `index.html`. This is safe only with the referrer restriction from step 3.
+
+## 3D / rotating map (free Map ID)
+1. Go to https://console.cloud.google.com/google/maps-apis/studio/maps and click **Create Map ID**.
+2. Choose Map type **JavaScript**, then **Vector**, and tick **Tilt** and **Rotation**. Save.
+3. Copy the Map ID into ⚙ Settings → Google Maps.
+4. For the street name at the bottom, also enable **Geocoding API**. It makes about 1 request per turn, and 10,000 a month are free.
 
 ## Georgian voice (Azure, free tier)
 1. Go to https://portal.azure.com, then **Create a resource → Speech**.
