@@ -162,6 +162,8 @@ button{cursor:pointer}
 .setCard .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .setSave{position:sticky;bottom:0;padding:12px 0;background:var(--bg)}
 .wx{color:var(--muted);font:400 22px var(--font)}
+#teslaHome{font-size:20px;color:var(--ink);background:var(--panel);border-radius:999px;padding:10px 18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.top{flex-wrap:wrap}
 .tile.editing{outline:2px dashed var(--line);cursor:default}
 .tile.off{opacity:.4}
 .tEd{display:flex;gap:8px}
@@ -171,18 +173,6 @@ button{cursor:pointer}
 .addTile .btn{height:52px}
 #rail{padding:2px}
 @media (max-height:820px){#rail .rb{width:62px;height:62px}#rail{gap:8px}}
-#radar{position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:16px;padding:12px 22px 12px 12px;background:#b91c1c;color:#fff}
-#radar .lim{width:68px;height:68px;border-radius:50%;background:#fff;border:7px solid #ef4444;display:grid;place-items:center;color:#111;font:700 28px var(--num)}
-#radar b{font:700 38px/1 var(--num);display:block}
-#radar span{font-size:15px}
-#speed.over{background:#b91c1c}
-#crosshair{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;z-index:6;pointer-events:none;border:4px solid #ef4444;border-radius:50%;box-shadow:0 0 0 3px #fff}
-#crosshair::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#ef4444}
-#camSheet{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:8;width:min(560px,calc(100% - 32px));padding:24px;display:flex;flex-direction:column;gap:14px}
-#camSheet h2{margin:0;font-size:24px}
-#camSheet p{margin:0;color:var(--muted)}
-.limGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
-.limGrid button{height:76px;border-radius:50%;border:7px solid #ef4444;background:#fff;color:#111;font:700 26px var(--num);aspect-ratio:1;justify-self:center}
 #pvWx{font-size:16px;line-height:1.4;padding:12px 14px;border-radius:14px;background:var(--panel2)}
 #pvWx.warn{background:rgba(245,158,11,.15);color:#fbbf24}
 #toast{position:absolute;left:50%;transform:translateX(-50%);bottom:150px;z-index:50;background:var(--ink);color:var(--bg);padding:14px 22px;border-radius:14px;font-size:17px;max-width:min(620px,calc(100% - 32px));text-align:center}
@@ -201,6 +191,7 @@ button{cursor:pointer}
 <section id="home" class="view">
   <div class="top">
     <div class="clock"><span id="clock">--:--</span><span>· <span data-t="georgia">Georgia</span></span><span class="wx" id="wxHome"></span></div>
+    <div class="wx" id="teslaHome" hidden></div>
     <div class="topRight">
       <a class="pill" id="fsLink" href="#" data-t="fullscreen">Full screen</a>
       <button class="pill" id="editBtn" data-t="edit">Edit</button>
@@ -249,6 +240,7 @@ button{cursor:pointer}
         <div class="stat"><span id="tArr">--:--</span><small data-t="arrival">arrival</small></div>
         <div class="stat"><span id="tMin">–</span><small data-t="min">min</small></div>
         <div class="stat"><span id="tKm">–</span><small data-t="km">km</small></div>
+        <div class="stat" id="tBattWrap" hidden><span id="tBatt">–</span><small data-t="arrBatt">on arrival</small></div>
         <button class="btn end" id="btnEnd" aria-label="End">✕</button>
       </div>
     </div>
@@ -265,20 +257,11 @@ button{cursor:pointer}
     <button class="rb" id="bChg" aria-pressed="false" title="Chargers"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></button>
     <button class="rb" id="bVoice" aria-pressed="true" title="Voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8a5 5 0 0 1 0 8"/></svg></button>
     <button class="rb" id="bEngine" aria-pressed="false" title="Engine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10h2V8h4V6h4v2h3l2 3h2v5h-2l-2 3H9l-2-2H4z" fill="currentColor" fill-opacity=".25"/><path d="M4 10h2V8h4V6h4v2h3l2 3h2v5h-2l-2 3H9l-2-2H4z"/></svg></button>
-    <button class="rb" id="bCam" aria-pressed="true" title="Speed cameras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></button>
-    <button class="rb" id="bCamAdd" title="Add camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="8" width="12" height="9" rx="2"/><path d="m14 11 4-2.5v8L14 14"/><path d="M19 2v6M16 5h6"/></svg></button>
     <button class="rb" id="bView" hidden title="3D / 2D"><span>3D</span></button>
     <button class="rb" id="bMe" aria-pressed="true" title="Center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
   </div>
 
-  <div id="radar" class="card" hidden role="alert"><div class="lim" id="radarLim">!</div><div><b id="radarDist"></b><span data-t="camAhead">Speed camera ahead</span></div></div>
   <div id="crosshair" hidden aria-hidden="true"></div>
-  <div id="camSheet" class="card" hidden>
-    <h2 data-t="addCam">Add speed camera</h2>
-    <p id="camHint"></p>
-    <div class="limGrid" id="limGrid"></div>
-    <button class="btn" id="camCancel" data-t="cancel">Cancel</button>
-  </div>
   <div id="legend" class="card legend" hidden>
     <span><i style="background:var(--ok)"></i><span data-t="fast">Free flow</span></span>
     <span><i style="background:var(--slow)"></i><span data-t="slow">Slow</span></span>
@@ -319,10 +302,11 @@ button{cursor:pointer}
       <button class="btn" id="azTest" data-t="test">Test</button>
     </div>
     <div class="card setCard">
-      <h2 data-t="camsTitle">Speed cameras (Firebase)</h2>
-      <p data-t="fbHelp">console.firebase.google.com → new project → Firestore Database. Paste the Project ID and Web API key (Project settings → General). Rules are in the README.</p>
-      <input id="fbProject" type="text" spellcheck="false" autocomplete="off" placeholder="Project ID">
-      <input id="fbKey" type="text" spellcheck="false" autocomplete="off" placeholder="Web API key (AIza…)">
+      <h2>Tesla</h2>
+      <p data-t="teslaHelp">Battery, range and charging from your car. Set up the free Cloudflare Worker from the README, paste its address, then sign in with your Tesla account.</p>
+      <input id="teslaWorker" type="text" spellcheck="false" autocomplete="off" placeholder="https://georgia-drive.….workers.dev">
+      <div class="two"><button class="btn go" id="teslaLogin" data-t="teslaLogin">Sign in to Tesla</button><button class="btn" id="teslaLogout" data-t="teslaLogout">Sign out</button></div>
+      <p id="teslaState"></p>
     </div>
     <div class="card setCard">
       <h2>Open Charge Map</h2>
@@ -369,7 +353,7 @@ const T = {
       routeFail:"Could not build a route.",searchFail:"Search failed. Check internet or API key.",rerouting:"Rerouting",
       arrived:"You have arrived",started:"Route started",updated:"Traffic updated",chgNone:"No chargers found here.",chgFail:"Chargers could not load.",noLive:"no live status",settings:"Settings",voiceTitle:"Georgian voice (Azure)",azHelp:"portal.azure.com → Create resource → Speech → Pricing tier Free F0. Copy KEY 1 and the Location/Region (e.g. westeurope).",
       camsTitle:"Speed cameras (Firebase)",fbHelp:"console.firebase.google.com → new project → Firestore Database → Create. Paste the Project ID and the Web API key (Project settings → General). Security rules are in the README.",
-      test:"Test",mapIdHelp:"3D and rotating map: Google Maps Platform → Map Management → Create Map ID → JavaScript, Vector, tick Tilt and Rotation. Street names: also enable Geocoding API.",needMapId:"3D and rotating map need a Map ID — add it in Settings.",camsLoaded:"Cameras",shared:"shared",noFb:"Firebase not set",addCamHintMap:"Move the map so the red circle is on the camera, then pick its speed limit.",camAhead:"Speed camera ahead",addCam:"Add speed camera",addCamHint:"Added at your location and driving direction. Everyone using the app will see it.",cancel:"Cancel",
+      test:"Test",mapIdHelp:"3D and rotating map: Google Maps Platform → Map Management → Create Map ID → JavaScript, Vector, tick Tilt and Rotation. Street names: also enable Geocoding API.",teslaHelp:"Battery, range and charging from your car. Set up the free Cloudflare Worker from the README, paste its address, then sign in with your Tesla account.",teslaLogin:"Sign in to Tesla",teslaLogout:"Sign out",teslaAsleep:"car is asleep",teslaOut:"Not signed in",teslaConnected:"Tesla connected",teslaNeedWorker:"Paste the Worker address first (https://…workers.dev).",arrBatt:"on arrival",toLimit:"to limit",inCar:"inside",needMapId:"3D and rotating map need a Map ID — add it in Settings.",notVector:"Your Map ID is Raster. Create a new Map ID with type Vector and Tilt + Rotation ticked.",camsLoaded:"Cameras",shared:"shared",noFb:"Firebase not set",addCamHintMap:"Move the map so the red circle is on the camera, then pick its speed limit.",camAhead:"Speed camera ahead",addCam:"Add speed camera",addCamHint:"Added at your location and driving direction. Everyone using the app will see it.",cancel:"Cancel",
       fbNeeded:"Shared cameras need Firebase — add it in Settings.",camFail:"Could not save the camera.",camAdded:"Camera added. Thank you!",saved2:"Saved",
       wStorm:"Thunderstorm",wSnow:"Snow",wIce:"Ice risk",wHeavyRain:"Heavy rain",wFog:"Fog",atArrival:"At arrival",edit:"Edit",done:"Done",addLink:"Add a link",linkName:"Name",add:"Add",voiceFail:"Azure voice failed: ",outOfOrder:"out of order",ocmLabel:"Open Charge Map key (optional, more chargers)",
       available:"free",busy:"busy",connectors:"connectors",keyBad:"Google rejected the API key. Check it and the enabled APIs.",
@@ -385,7 +369,7 @@ const T = {
       routeFail:"მარშრუტი ვერ აიგო.",searchFail:"ძებნა ვერ მოხერხდა. შეამოწმე ინტერნეტი ან API გასაღები.",rerouting:"მარშრუტი ხელახლა იგება",
       arrived:"მიხვედით",started:"მარშრუტი დაიწყო",updated:"საცობები განახლდა",chgNone:"აქ დამტენი ვერ მოიძებნა.",chgFail:"დამტენები ვერ ჩაიტვირთა.",noLive:"სტატუსი უცნობია",settings:"პარამეტრები",voiceTitle:"ქართული ხმა (Azure)",azHelp:"portal.azure.com → Create resource → Speech → Pricing tier: Free F0. დააკოპირე KEY 1 და Location/Region (მაგ. westeurope).",
       camsTitle:"რადარები (Firebase)",fbHelp:"console.firebase.google.com → ახალი პროექტი → Firestore Database → Create. ჩასვი Project ID და Web API key (Project settings → General). წესები README-შია.",
-      test:"მოსმენა",mapIdHelp:"3D და მბრუნავი რუკა: Google Maps Platform → Map Management → Create Map ID → JavaScript, Vector, მონიშნე Tilt და Rotation. ქუჩის სახელისთვის ჩართე Geocoding API.",needMapId:"3D და მბრუნავ რუკას Map ID სჭირდება — დაამატე პარამეტრებში.",camsLoaded:"რადარები",shared:"საერთო",noFb:"Firebase არ არის მითითებული",addCamHintMap:"გადაწიე რუკა ისე, რომ წითელი წრე კამერაზე იყოს, მერე აირჩიე ლიმიტი.",camAhead:"წინ სიჩქარის კამერაა",addCam:"რადარის დამატება",addCamHint:"დაემატება შენს ადგილას და მოძრაობის მიმართულებით. ყველა მომხმარებელი დაინახავს.",cancel:"გაუქმება",
+      test:"მოსმენა",mapIdHelp:"3D და მბრუნავი რუკა: Google Maps Platform → Map Management → Create Map ID → JavaScript, Vector, მონიშნე Tilt და Rotation. ქუჩის სახელისთვის ჩართე Geocoding API.",teslaHelp:"ბატარეა, სვლის მარაგი და დატენვა პირდაპირ მანქანიდან. README-ს მიხედვით შექმენი უფასო Cloudflare Worker, ჩასვი მისი მისამართი და შედი Tesla-ს ანგარიშით.",teslaLogin:"Tesla-ში შესვლა",teslaLogout:"გამოსვლა",teslaAsleep:"მანქანას სძინავს",teslaOut:"არ ხარ შესული",teslaConnected:"Tesla დაკავშირებულია",teslaNeedWorker:"ჯერ ჩასვი Worker-ის მისამართი (https://…workers.dev).",arrBatt:"ჩასვლისას",toLimit:"ლიმიტამდე",inCar:"სალონში",needMapId:"3D და მბრუნავ რუკას Map ID სჭირდება — დაამატე პარამეტრებში.",notVector:"შენი Map ID Raster ტიპისაა. შექმენი ახალი Map ID — ტიპი Vector, მონიშნე Tilt და Rotation.",camsLoaded:"რადარები",shared:"საერთო",noFb:"Firebase არ არის მითითებული",addCamHintMap:"გადაწიე რუკა ისე, რომ წითელი წრე კამერაზე იყოს, მერე აირჩიე ლიმიტი.",camAhead:"წინ სიჩქარის კამერაა",addCam:"რადარის დამატება",addCamHint:"დაემატება შენს ადგილას და მოძრაობის მიმართულებით. ყველა მომხმარებელი დაინახავს.",cancel:"გაუქმება",
       fbNeeded:"საერთო რადარებისთვის Firebase საჭიროა — დაამატე პარამეტრებში.",camFail:"რადარი ვერ შეინახა.",camAdded:"რადარი დაემატა. მადლობა!",saved2:"შენახულია",
       wStorm:"ჭექა-ქუხილი",wSnow:"თოვლი",wIce:"მოყინვის საფრთხე",wHeavyRain:"ძლიერი წვიმა",wFog:"ნისლი",atArrival:"ჩასვლისას",edit:"რედაქტირება",done:"მზადაა",addLink:"ბმულის დამატება",linkName:"სახელი",add:"დამატება",voiceFail:"Azure ხმა ვერ ჩაირთო: ",outOfOrder:"არ მუშაობს",ocmLabel:"Open Charge Map გასაღები (არასავალდებულო, მეტი დამტენი)",
       available:"თავისუფალი",busy:"დაკავებული",connectors:"შტეფსელი",keyBad:"Google-მა API გასაღები არ მიიღო. შეამოწმე გასაღები და ჩართული API-ები.",
@@ -531,7 +515,7 @@ function applyDayNight(){
   hookMap();
   if(S.traffic) trafficLayer.setMap(map);
   [carMarker, destMarker, ...routeLines].forEach(o => o && o.setMap(map));
-  chgMarkers.forEach(m => m.setMap(S.showChg?map:null)); camMarkers.forEach(m => m.setMap(camOn?map:null));
+  chgMarkers.forEach(m => m.setMap(S.showChg?map:null));
 }
 function hookMap(){ map.addListener("dragstart", () => setFollow(false)); }
 function initMap(){
@@ -543,7 +527,6 @@ function initMap(){
     icon:{path:google.maps.SymbolPath.FORWARD_CLOSED_ARROW, scale:7, fillColor:"#3E6AE1", fillOpacity:1, strokeColor:"#fff", strokeWeight:2.5, rotation:0}});
   hookMap();
   startGeo();
-  loadCams();
 }
 function setFollow(on){ S.follow=on; $("bMe").setAttribute("aria-pressed", on); if(on && S.pos && map){ if(S.nav) follow(S.pos, true); else map.panTo(S.pos); } }
 /* ---------- driving camera: 3D or 2D, map turns with the car ---------- */
@@ -574,7 +557,9 @@ function setChargers(on){ S.showChg=on; $("bChg").setAttribute("aria-pressed",on
 $("bTraffic").onclick = () => { setTraffic(!S.traffic); $("legend").hidden = !S.traffic || S.nav || location.hash!=="#traffic"; };
 $("bChg").onclick = () => setChargers(!S.showChg);
 $("bMe").onclick = () => setFollow(true);
-$("bView").onclick = () => setView(S.view==="3d" ? "2d" : "3d");
+$("bView").onclick = () => { if(!MAPID){ toast(t("needMapId"), 6000); return; }
+  if(map.getRenderingType && map.getRenderingType()!=="VECTOR"){ toast(t("notVector"), 8000); return; }
+  setView(S.view==="3d" ? "2d" : "3d"); };
 $("bVoice").setAttribute("aria-pressed", S.voice);
 $("bEngine").onclick = () => { if(window.Engine) Engine.toggle(); };
 $("bVoice").onclick = () => { S.voice=!S.voice; store.set("voice",S.voice); $("bVoice").setAttribute("aria-pressed",S.voice); if(S.voice) beep(1); };
@@ -600,7 +585,6 @@ function onPos(p, speedMs, head){
   if(carMarker) carMarker.setVisible(true);
   if(map) follow(p, first);
   if(S.nav) updateNav();
-  checkCams();
   if(first) wxHome();
 }
 
@@ -711,7 +695,8 @@ function showPreview(){
     const d=fmtDur(r.dur), km=fmtDist(r.m), delay=Math.round((r.dur-r.base)/60);
     const b=document.createElement("button"); b.className="alt"; b.setAttribute("aria-pressed", i===S.sel);
     b.innerHTML = '<span class="t">'+d.v+'<small>'+d.u+'</small></span><span class="d">'+km.v+' '+km.u+(r.desc?' · '+esc(t("via"))+' '+esc(r.desc):'')+'<br>'+
-      '<span class="delay" style="color:'+(delay>=5?'var(--jam)':delay>=2?'var(--slow)':'var(--ok)')+'">'+(delay>=1? '+'+delay+' '+esc(t("delay")) : esc(t("noDelay")))+'</span></span>';
+      '<span class="delay" style="color:'+(delay>=5?'var(--jam)':delay>=2?'var(--slow)':'var(--ok)')+'">'+(delay>=1? '+'+delay+' '+esc(t("delay")) : esc(t("noDelay")))+'</span>'+
+      (teslaArrival(r.m)!=null ? ' · <span style="color:'+(teslaArrival(r.m)<10?'var(--jam)':'inherit')+'">🔋 '+teslaArrival(r.m)+'% '+esc(t("arrBatt"))+'</span>' : '')+'</span>';
     b.onclick = () => { S.sel=i; drawRoutes(); showPreview(); };
     box.appendChild(b);
   });
@@ -743,7 +728,8 @@ $("btnGo").onclick = () => {
   S.nav=true; S.steps=r.steps; S.path=r.path; S.stepIdx=0; S.spoken={}; S.nearIdx=0; S.offCount=0;
   $("preview").hidden=true; $("results").hidden=true; $("legend").hidden=true; $("chg").hidden=true;
   $("qWrap").hidden=true; $("nav").hidden=false; $("bView").hidden=false; S.streetStep=-1; $("street").hidden=true;
-  if(!MAPID && !store.get("mapIdNag",false)){ store.set("mapIdNag",true); toast(t("needMapId"), 6000); }
+  if(!MAPID) toast(t("needMapId"), 6000);
+  else if(map.getRenderingType && map.getRenderingType()!=="VECTOR") toast(t("notVector"), 8000);
   beep(1); speak(t("started"));
   setView(S.view); setFollow(true);
   if(S.sim || !S.pos) startSim();
@@ -786,6 +772,7 @@ function updateNav(){
   $("tKm").textContent = rem>=1000 ? rk.v : (rem/1000).toFixed(1).replace(".",",");
   $("tMin").textContent = Math.max(1,Math.round(sLeft/60));
   $("tArr").textContent = fmtClock(new Date(Date.now()+sLeft*1000));
+  const ab = teslaArrival(rem); $("tBattWrap").hidden = ab==null; if(ab!=null){ $("tBatt").textContent = ab+"%"; $("tBatt").style.color = ab<10 ? "var(--jam)" : ""; }
   // voice
   const sp = S.spoken[S.stepIdx] = S.spoken[S.stepIdx] || {};
   if(last){ if(dm<40 && !sp.arr){ sp.arr=1; beep(3); speak(t("arrived")); toast(t("arrived")+": "+S.dest.name, 6000); setTimeout(endRoute, 8000); } return; }
@@ -1090,97 +1077,16 @@ async function azureAudio(text){
 }
 async function azureSay(text){ const u = await azureAudio(text); if(ttsAudio) ttsAudio.pause(); ttsAudio = new Audio(u); await ttsAudio.play(); }
 
-/* ============ speed cameras: OpenStreetMap + shared Firebase list ============ */
-let FB = store.get("fb", {project:"", key:""});
-let cams=[], camMarkers=[], camOn=store.get("camOn", true); const camAlerted=new Set();
-const angDiff = (a,b) => Math.abs(((a-b+540)%360)-180);
-const fsUrl = () => "https://firestore.googleapis.com/v1/projects/"+encodeURIComponent(FB.project)+"/databases/(default)/documents/cameras";
-async function camsOSM(){
-  const c = store.get("osmCams", null); if(c && c.d && c.d.length && Date.now()-c.t < 864e5) return c.d;
-  const bb="41.0,39.9,43.7,46.8", q='[out:json][timeout:25];(node["highway"="speed_camera"]('+bb+');node["enforcement"="maxspeed"]('+bb+'););out;';
-  const r = await fetch("https://overpass-api.de/api/interpreter", {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"data="+encodeURIComponent(q)});
-  if(!r.ok) throw new Error("OSM "+r.status);
-  const d = ((await r.json()).elements||[]).filter(e=>e.lat).map(e=>{ const tg=e.tags||{}; return {id:"o"+e.id, lat:e.lat, lng:e.lon, lim:parseInt(tg.maxspeed)||null, dir:parseFloat(tg.direction), src:"osm"}; });
-  if(d.length) store.set("osmCams", {t:Date.now(), d}); return d;
-}
-async function camsFB(){
-  if(!FB.project || !FB.key) return [];
-  const out=[]; let tok="";
-  for(let i=0;i<10;i++){
-    const r = await fetch(fsUrl()+"?pageSize=300&key="+encodeURIComponent(FB.key)+(tok?"&pageToken="+encodeURIComponent(tok):""));
-    if(!r.ok) throw new Error("Firebase "+r.status);
-    const j = await r.json(), num = v => v ? Number(v.doubleValue ?? v.integerValue) : NaN;
-    (j.documents||[]).forEach(d => { const f=d.fields||{}; out.push({id:d.name, lat:num(f.lat), lng:num(f.lng), lim:num(f.lim)||null, dir:num(f.dir), src:"fb"}); });
-    tok = j.nextPageToken; if(!tok) break;
-  }
-  return out;
-}
-let camInfo = "";
-async function loadCams(report){
-  const r = await Promise.allSettled([camsOSM(), camsFB()]);
-  const part = (x,name) => name+" "+(x.status==="fulfilled" ? x.value.length : "✕");
-  camInfo = t("camsLoaded")+": "+part(r[0],"OSM")+" · "+part(r[1], t("shared"))+(FB.project ? "" : " ("+t("noFb")+")");
-  if(report) toast(camInfo, 5000);
-  const all = r.flatMap(x => x.status==="fulfilled" ? x.value : []).filter(c => !isNaN(c.lat) && !isNaN(c.lng));
-  cams = all.filter((c,i) => !all.slice(0,i).some(o => dist(o,c) < 25));
-  drawCams();
-}
-function drawCams(){
-  if(!map) return; camMarkers.forEach(m=>m.setMap(null));
-  camMarkers = cams.map(c => new google.maps.Marker({map:camOn?map:null, position:{lat:c.lat,lng:c.lng}, zIndex:450, clickable:false,
-    label:{text:c.lim?String(c.lim):"!", color:"#111", fontSize:"11px", fontWeight:"700"},
-    icon:{path:google.maps.SymbolPath.CIRCLE, scale:12, fillColor:"#fff", fillOpacity:1, strokeColor:"#ef4444", strokeWeight:4}}));
-  $("bCam").setAttribute("aria-pressed", camOn);
-}
-function checkCams(){
-  const box=$("radar");
-  if(!camOn || !S.pos || S.speed < 8){ box.hidden=true; $("speed").classList.remove("over"); return; }
-  let hit=null, hd=1e9;
-  for(const c of cams){
-    const d = dist(S.pos, c);
-    if(d > 900){ camAlerted.delete(c.id); continue; }
-    if(d > 500) continue;
-    const ahead = angDiff(bearing(S.pos,c), S.heading) < 40, facing = isNaN(c.dir) || angDiff(c.dir, S.heading) < 60;
-    if(ahead && facing && d < hd){ hit=c; hd=d; }
-  }
-  if(!hit){ box.hidden=true; $("speed").classList.remove("over"); return; }
-  const f=fmtDist(hd); $("radarDist").textContent = f.v+" "+f.u; $("radarLim").textContent = hit.lim || "!"; box.hidden=false;
-  $("speed").classList.toggle("over", !!hit.lim && S.speed > hit.lim+3);
-  if(!camAlerted.has(hit.id)){ camAlerted.add(hit.id); beep(3);
-    speak(LANG==="ka" ? "წინ რადარია"+(hit.lim?", ლიმიტი "+hit.lim:"") : "Speed camera ahead"+(hit.lim?", limit "+hit.lim:"")); }
-}
-async function addCam(lim){
-  $("camSheet").hidden = true;
-  if(!FB.project || !FB.key){ toast(t("fbNeeded"), 5000); return; }
-  const moving = S.speed > 8 && S.pos;
-  const p = moving ? S.pos : {lat:map.getCenter().lat(), lng:map.getCenter().lng()};
-  $("crosshair").hidden = true;
-  const fields = {lat:{doubleValue:p.lat}, lng:{doubleValue:p.lng}, lim:{integerValue:String(lim)}, created:{timestampValue:new Date().toISOString()}};
-  if(S.speed > 8) fields.dir = {doubleValue:Math.round(S.heading)};
-  try{
-    const r = await fetch(fsUrl()+"?key="+encodeURIComponent(FB.key), {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({fields})});
-    if(!r.ok) throw new Error(r.status);
-    cams.push({id:"new"+Date.now(), lat:p.lat, lng:p.lng, lim, dir:fields.dir?fields.dir.doubleValue:NaN, src:"fb"}); drawCams(); toast(t("camAdded"));
-  }catch(e){ toast(t("camFail")); }
-}
-$("limGrid").innerHTML = [30,40,50,60,70,80,90,100,110,120].map(v=>'<button data-lim="'+v+'">'+v+'</button>').join("");
-$("limGrid").querySelectorAll("[data-lim]").forEach(b => b.onclick = () => addCam(+b.dataset.lim));
-$("bCamAdd").onclick = () => { const moving = S.speed > 8 && S.pos;
-  $("camHint").textContent = moving ? t("addCamHint") : t("addCamHintMap"); $("crosshair").hidden = moving; if(!moving) setFollow(false); $("camSheet").hidden = false; };
-$("camCancel").onclick = () => { $("camSheet").hidden = true; $("crosshair").hidden = true; };
-$("bCam").onclick = () => { camOn = !camOn; store.set("camOn", camOn); drawCams(); checkCams(); if(camOn) loadCams(true); };
-
 /* ============ settings ============ */
 function fillSettings(){
+  $("teslaWorker").value = TS.worker; teslaStatus(TS.sid ? (TS.data ? (TS.data.name||"Tesla")+" ✓" : "✓") : t("teslaOut"));
   $("keyIn").value = KEY; $("ocmIn").value = store.get("ocmKey",""); $("mapIdIn").value = MAPID;
   $("azKey").value = AZ.key; $("azRegion").value = AZ.region; $("azVoice").value = AZ.voice;
-  $("fbProject").value = FB.project; $("fbKey").value = FB.key;
 }
 function readSettings(){
   AZ = {key:$("azKey").value.trim(), region:($("azRegion").value.trim()||"westeurope").toLowerCase().replace(/\s+/g,""), voice:$("azVoice").value};
-  FB = {project:$("fbProject").value.trim(), key:$("fbKey").value.trim()};
   OCM_KEY = $("ocmIn").value.trim();
-  store.set("azure", AZ); store.set("fb", FB); store.set("ocmKey", OCM_KEY);
+  store.set("azure", AZ); store.set("ocmKey", OCM_KEY);
 }
 $("azTest").onclick = () => { readSettings(); if(!AZ.key){ toast(t("voiceFail")+"key"); return; }
   azureSay("გამარჯობა! 300 მეტრში მოუხვიეთ მარჯვნივ, რუსთაველის გამზირზე.").catch(e => toast(t("voiceFail")+e.message, 6000)); };
@@ -1190,13 +1096,65 @@ $("keySave").onclick = () => {
   const v=$("keyIn").value.trim(), changed = (v && v!==KEY) || midChanged;
   if(v){ KEY=v; store.set("key",v); }
   toast(t("saved2"), 1500);
-  if(mapsReady) loadCams();
   if(changed && (mapsLoading||mapsReady)){ location.hash="drive"; location.reload(); return; }
   location.hash = KEY ? "drive" : "setup";
 };
 
+
+/* ============ Tesla (Fleet API through your Cloudflare Worker) ============ */
+const TS = {worker: store.get("teslaWorker",""), sid: store.get("teslaSid",""), data: null, timer: 0};
+function teslaArrival(m){   // battery % left after m metres; rated range scaled to real-world
+  const d = TS.data; if(!d || d.state!=="online" || d.batt==null || !d.rangeKm) return null;
+  const kmPerPct = d.rangeKm / Math.max(1, d.batt) * 0.85;
+  return Math.round(d.batt - (m/1000)/kmPerPct);
+}
+function teslaChip(){
+  const el = $("teslaHome"), d = TS.data;
+  if(!TS.sid || !d){ el.hidden = true; return; }
+  el.hidden = false;
+  if(d.state==="asleep"){ el.textContent = "🔋 "+t("teslaAsleep"); return; }
+  let s = "🔋 "+(d.batt??"–")+"% · "+(d.rangeKm??"–")+" "+t("km");
+  if(d.charging==="Charging") s = "⚡ "+(d.batt??"–")+"% · "+(d.powerKw??"–")+" kW"+(d.minToFull ? " · "+Math.floor(d.minToFull/60)+":"+String(d.minToFull%60).padStart(2,"0")+" "+t("toLimit") : "");
+  if(d.inside!=null) s += " · "+Math.round(d.inside)+"° "+t("inCar");
+  el.textContent = s;
+}
+async function teslaPoll(){
+  clearTimeout(TS.timer);
+  if(!TS.worker || !TS.sid) return;
+  if(document.visibilityState === "hidden"){ TS.timer = setTimeout(teslaPoll, 60000); return; }
+  try{
+    const r = await fetch(TS.worker.replace(/\/$/,"")+"/car", {headers:{Authorization:"Bearer "+TS.sid}});
+    const j = await r.json().catch(()=>({}));
+    if(r.status===401){ TS.sid=""; store.set("teslaSid",""); TS.data=null; teslaStatus(t("teslaOut")); }
+    else if(r.ok){ TS.data = j; teslaStatus((j.name||"Tesla")+" · "+(j.state==="asleep" ? t("teslaAsleep") : (j.batt??"–")+"%")); }
+    else teslaStatus("Tesla: "+(j.error||r.status));
+  }catch(e){ teslaStatus("Tesla: "+e.message); }
+  teslaChip();
+  if(S.nav) updateNav();
+  // asleep: check rarely (each request is billed); awake: once a minute
+  if(TS.sid) TS.timer = setTimeout(teslaPoll, TS.data && TS.data.state==="asleep" ? 5*60000 : 60000);
+}
+function teslaStatus(msg){ const e=$("teslaState"); if(e) e.textContent = msg; }
+document.addEventListener("visibilitychange", () => { if(document.visibilityState==="visible" && TS.sid) teslaPoll(); });
+$("teslaLogin").onclick = () => {
+  const w = $("teslaWorker").value.trim().replace(/\/$/,"");
+  if(!/^https:\/\//.test(w)){ toast(t("teslaNeedWorker"), 5000); return; }
+  TS.worker = w; store.set("teslaWorker", w);
+  location.href = w + "/login";
+};
+$("teslaLogout").onclick = async () => {
+  if(TS.worker && TS.sid) fetch(TS.worker+"/logout", {headers:{Authorization:"Bearer "+TS.sid}}).catch(()=>{});
+  TS.sid=""; TS.data=null; store.set("teslaSid",""); teslaChip(); teslaStatus(t("teslaOut"));
+};
+// back from Tesla sign-in: #tesla=<session>
+if(/^#tesla=[a-f0-9]{64}$/.test(location.hash)){
+  TS.sid = location.hash.slice(7); store.set("teslaSid", TS.sid);
+  history.replaceState(null, "", location.pathname + location.search + "#home");
+  setTimeout(() => toast(t("teslaConnected"), 4000), 500);
+}
+
 /* ============ boot ============ */
-applyLang(); renderTiles(); route();
+applyLang(); renderTiles(); route(); teslaPoll();
 startGeo(); wxHome(); setInterval(wxHome, 15*60*1000);
 // link from a phone: ?to=41.70,44.80&name=Philharmonic
 (() => { const to=(qs.get("to")||"").split(",").map(Number);

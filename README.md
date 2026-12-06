@@ -13,8 +13,8 @@ Navigation home screen for the Tesla browser. Map, live traffic, EV chargers and
 | Chargers | All chargers in the visible map area, merged from 3 sources (duplicates within 60 m combined): max kW, connectors, operator, status — live free/busy where Google has it, "out of order" from OSM/OCM, otherwise "no live status" | Places API (New) Text Search (up to 60), OpenStreetMap Overpass (free), Open Charge Map (free key, optional) |
 | Saved | Starred and recent destinations (stored in the browser) | — |
 | Weather | Temperature on the home screen; in route preview the weather at arrival and a warning for snow, ice, storms, heavy rain or fog along the route at the time you'll pass | Open-Meteo (free, no key) |
-| Speed cameras | Cameras from OpenStreetMap + a shared list anyone can add to (📷+ button, pick the limit). Alert 500 m ahead in your direction, voice + limit sign, speed turns red when over | Overpass, Firebase Firestore |
 | Driving view | 3D or 2D map that turns with the car (button on the right), smooth camera, compact turn card with ETA, current street name at the bottom, automatic day/night colours by the sun | Map ID (vector map), Geocoding API |
+| Tesla | Battery %, range, charging (kW, time to limit), cabin temperature on the home screen; battery % on arrival for each route and in the turn card | Tesla Fleet API through your own Cloudflare Worker (`tesla-worker/worker.js`) |
 | Home tiles | ✎ Edit: move, hide, add your own links (Netflix included) | — |
 | YouTube | Opens youtube.com | — |
 | Games | Snake, Blocks, 2048, Highway racer, Georgia quiz (44 questions), Tic-tac-toe and Connect Four for 2 players. Locks while driving (GPS > 5 km/h) | — |
@@ -45,29 +45,31 @@ Navigation home screen for the Tesla browser. Map, live traffic, EV chargers and
 
 The free tier covers 0.5 million characters per month; a navigation prompt is about 50. Phrases are cached in the browser, so repeated prompts cost nothing.
 
-## Shared speed cameras (Firebase, free tier)
-1. Go to https://console.firebase.google.com and click **Add project** (Analytics not needed).
-2. Under **Build → Firestore Database → Create database**, choose a nearby location such as `europe-west`, then **production mode**.
-3. Open the **Rules** tab, paste the rules below and click **Publish**.
-4. Under **Project settings → General**, copy the **Project ID** and **Web API key**. Paste both into ⚙ Settings → Speed cameras.
+## Tesla (Fleet API, free under $10/month)
+The app talks to Tesla through a small free Cloudflare Worker that keeps your Tesla tokens safe. Tesla bills about $0.002 per data request and gives every account a $10 monthly credit. The app asks once a minute while it is open, and every 5 minutes when the car is asleep. It never wakes the car.
 
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{db}/documents {
-    match /cameras/{id} {
-      allow read: if true;
-      allow create: if request.resource.data.keys().hasOnly(['lat','lng','lim','dir','created'])
-        && request.resource.data.lat is number && request.resource.data.lat > 41 && request.resource.data.lat < 43.7
-        && request.resource.data.lng is number && request.resource.data.lng > 39.9 && request.resource.data.lng < 46.8
-        && request.resource.data.lim is int && request.resource.data.lim >= 20 && request.resource.data.lim <= 130
-        && request.resource.data.created is timestamp;
-      allow update, delete: if false;
-    }
-  }
-}
-```
-Anyone can add a camera inside Georgia, but nobody can edit or delete one from the app. To remove a wrong camera, delete it in the Firebase console.
+1. **Cloudflare Worker**
+   1. Sign up at https://dash.cloudflare.com (free).
+   2. Go to **Workers & Pages → Create → Create Worker**, name it `georgia-drive` and click **Deploy**.
+   3. Click **Edit code**, replace everything with `tesla-worker/worker.js` from this repo, and **Deploy**.
+   4. Note your address, for example `https://georgia-drive.<you>.workers.dev`.
+2. **Storage**
+   1. Go to **Storage & Databases → KV → Create** and name it `tesla`.
+   2. Open the Worker → **Settings → Bindings → Add → KV namespace**. Set the variable name to `TESLA` and choose the `tesla` namespace.
+3. **Tesla developer app** at https://developer.tesla.com (sign in with your Tesla account) → **Request app access**:
+   - Allowed origin: `https://georgia-drive.<you>.workers.dev`
+   - Allowed redirect URI: `https://georgia-drive.<you>.workers.dev/callback`
+   - Scopes: **Vehicle Information** and **Vehicle Location**
+   - Under **Billing**, add a card (required even when usage stays under the free $10).
+   - Copy the **Client ID** and **Client Secret**.
+4. **Worker settings** (Worker → **Settings → Variables and Secrets**, then **Deploy**):
+   - `CLIENT_ID`: Text, your Client ID
+   - `CLIENT_SECRET`: **Secret**, your Client Secret
+   - `APP_URL`: Text, `https://mikheilkvezereli.github.io/gza-nag/`
+5. Open `https://georgia-drive.<you>.workers.dev/register` once. It should say **Tesla answered 200**.
+6. In the app, go to ⚙ Settings → Tesla, paste the Worker address and tap **Sign in to Tesla**. Repeat on each device you use (the car, your phone).
+
+The public key the Worker serves is part of `worker.js`. Its private key is not needed for reading data; keep it only if you later want commands (climate, locks).
 
 ## Testing at home
 Add `?sim=1` to the URL. The car follows the route by itself at 50 km/h.
