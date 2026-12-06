@@ -12,6 +12,9 @@ Navigation home screen for the Tesla browser. Map, live traffic, EV chargers and
 | Traffic | Live traffic layer on a dark map | Maps JavaScript API (TrafficLayer) |
 | Chargers | All chargers in the visible map area, merged from 3 sources (duplicates within 60 m combined): max kW, connectors, operator, status — live free/busy where Google has it, "out of order" from OSM/OCM, otherwise "no live status" | Places API (New) Text Search (up to 60), OpenStreetMap Overpass (free), Open Charge Map (free key, optional) |
 | Saved | Starred and recent destinations (stored in the browser) | — |
+| Weather | Temperature on the home screen; in route preview the weather at arrival and a warning for snow, ice, storms, heavy rain or fog along the route at the time you'll pass | Open-Meteo (free, no key) |
+| Speed cameras | Cameras from OpenStreetMap + a shared list anyone can add to (📷+ button, pick the limit). Alert 500 m ahead in your direction, voice + limit sign, speed turns red when over | Overpass, Firebase Firestore |
+| Home tiles | ✎ Edit: move, hide, add your own links (Netflix included) | — |
 | YouTube | Opens youtube.com | — |
 | Games | Snake, Blocks, 2048, Highway racer, Georgia quiz (44 questions), Tic-tac-toe and Connect Four for 2 players. Locks while driving (GPS > 5 km/h) | — |
 | Engine sound | Synthesized V8, V12, Turbo 4 (whistle + blow-off), Spaceship. Follows GPS speed/acceleration with an automatic gearbox; Test mode has a hold-to-accelerate pedal and a speed slider; quick on/off button on the map | — |
@@ -26,6 +29,38 @@ Navigation home screen for the Tesla browser. Map, live traffic, EV chargers and
 5. Add the key in one of two ways:
    - Open the site, tap the 🔑 button and paste it. It is stored only in that browser.
    - Or put it in `DEFAULT_KEY` at the top of the script in `index.html`. This is safe only with the referrer restriction from step 3.
+
+## Georgian voice (Azure, free tier)
+1. Go to https://portal.azure.com, then **Create a resource → Speech**.
+2. Pricing tier **Free F0**. Pick a region, for example West Europe.
+3. Open the resource → **Keys and Endpoint**. Copy **KEY 1** and **Location/Region** (for example `westeurope`).
+4. In the app, open ⚙ Settings → Georgian voice. Paste the key and region, choose **Eka** or **Giorgi**, and tap **Test**.
+
+The free tier covers 0.5 million characters per month; a navigation prompt is about 50. Phrases are cached in the browser, so repeated prompts cost nothing.
+
+## Shared speed cameras (Firebase, free tier)
+1. Go to https://console.firebase.google.com and click **Add project** (Analytics not needed).
+2. Under **Build → Firestore Database → Create database**, choose a nearby location such as `europe-west`, then **production mode**.
+3. Open the **Rules** tab, paste the rules below and click **Publish**.
+4. Under **Project settings → General**, copy the **Project ID** and **Web API key**. Paste both into ⚙ Settings → Speed cameras.
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /cameras/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['lat','lng','lim','dir','created'])
+        && request.resource.data.lat is number && request.resource.data.lat > 41 && request.resource.data.lat < 43.7
+        && request.resource.data.lng is number && request.resource.data.lng > 39.9 && request.resource.data.lng < 46.8
+        && request.resource.data.lim is int && request.resource.data.lim >= 20 && request.resource.data.lim <= 130
+        && request.resource.data.created is timestamp;
+      allow update, delete: if false;
+    }
+  }
+}
+```
+Anyone can add a camera inside Georgia, but nobody can edit or delete one from the app. To remove a wrong camera, delete it in the Firebase console.
 
 ## Testing at home
 Add `?sim=1` to the URL. The car follows the route by itself at 50 km/h.

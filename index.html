@@ -142,12 +142,38 @@ button{cursor:pointer}
 .del{flex:none;width:52px;height:52px;border:0;border-radius:14px;background:transparent;color:var(--muted);font-size:24px}
 
 /* setup + toast */
-#setup{display:grid;place-items:center;padding:24px}
-#setup .card{width:min(620px,100%);padding:32px;display:flex;flex-direction:column;gap:18px}
-#setup h1{margin:0;font-size:30px}
-#setup p{margin:0;color:var(--muted);line-height:1.55;font-size:16px}
-#setup ol{margin:0;padding-left:22px;color:var(--muted);line-height:1.7}
-#keyIn{height:62px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:0 16px;font:500 17px ui-monospace,Menlo,monospace;user-select:text}
+#setup{overflow:auto;padding:24px max(24px,env(safe-area-inset-right)) 24px max(24px,env(safe-area-inset-left))}
+.setTop{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+.setTop h1{margin:0;font-size:32px}
+.setGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-bottom:18px}
+.setCard{padding:24px;display:flex;flex-direction:column;gap:12px}
+.setCard h2{margin:0;font-size:22px}
+.setCard p,.setCard ol{margin:0;color:var(--muted);line-height:1.55;font-size:15px}
+.setCard ol{padding-left:20px}
+.setCard input,.setCard select{height:56px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font:500 16px ui-monospace,Menlo,monospace;user-select:text;color:var(--ink);min-width:0}
+.setCard .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.setSave{position:sticky;bottom:0;padding:12px 0;background:var(--bg)}
+.wx{color:var(--muted);font:400 22px var(--font)}
+.tile.editing{outline:2px dashed var(--line);cursor:default}
+.tile.off{opacity:.4}
+.tEd{display:flex;gap:8px}
+.tEd button{flex:1;height:52px;border:0;border-radius:12px;background:var(--panel2);font-size:18px}
+.addTile{justify-content:flex-start;gap:10px}
+.addTile input{height:50px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px;user-select:text;color:var(--ink)}
+.addTile .btn{height:52px}
+#rail{max-height:calc(100% - 36px);overflow-y:auto;padding:2px}
+#radar{position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:16px;padding:12px 22px 12px 12px;background:#b91c1c;color:#fff}
+#radar .lim{width:68px;height:68px;border-radius:50%;background:#fff;border:7px solid #ef4444;display:grid;place-items:center;color:#111;font:700 28px var(--num)}
+#radar b{font:700 38px/1 var(--num);display:block}
+#radar span{font-size:15px}
+#speed.over{background:#b91c1c}
+#camSheet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;width:min(560px,calc(100% - 32px));padding:24px;display:flex;flex-direction:column;gap:14px}
+#camSheet h2{margin:0;font-size:24px}
+#camSheet p{margin:0;color:var(--muted)}
+.limGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.limGrid button{height:76px;border-radius:50%;border:7px solid #ef4444;background:#fff;color:#111;font:700 26px var(--num);aspect-ratio:1;justify-self:center}
+#pvWx{font-size:16px;line-height:1.4;padding:12px 14px;border-radius:14px;background:var(--panel2)}
+#pvWx.warn{background:rgba(245,158,11,.15);color:#fbbf24}
 #toast{position:absolute;left:50%;transform:translateX(-50%);bottom:150px;z-index:50;background:var(--ink);color:var(--bg);padding:14px 22px;border-radius:14px;font-size:17px;max-width:min(620px,calc(100% - 32px));text-align:center}
 @media (max-width:760px){
   #left{width:calc(100% - 112px)}
@@ -163,46 +189,18 @@ button{cursor:pointer}
 <!-- HOME -->
 <section id="home" class="view">
   <div class="top">
-    <div class="clock"><span id="clock">--:--</span><span>· <span data-t="georgia">Georgia</span></span></div>
+    <div class="clock"><span id="clock">--:--</span><span>· <span data-t="georgia">Georgia</span></span><span class="wx" id="wxHome"></span></div>
     <div class="topRight">
       <a class="pill" id="fsLink" href="#" data-t="fullscreen">Full screen</a>
-      <button class="pill" id="keyBtn" aria-label="API key">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="M11 12 20 3M17 6l3 3"/></svg></button>
+      <button class="pill" id="editBtn" data-t="edit">Edit</button>
+      <button class="pill" id="keyBtn" aria-label="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       <div class="seg" role="group" aria-label="Language">
         <button data-lang="en">EN</button><button data-lang="ka">ქარ</button>
       </div>
     </div>
   </div>
-  <div class="tiles">
-    <a class="tile big" href="#drive" style="--c:var(--accent)">
-      <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 21 21 12 16.5 3 21z"/></svg></span>
-      <span><b data-t="drive">Drive</b><small data-t="driveSub">Where to?</small></span>
-    </a>
-    <a class="tile" href="#traffic" style="--c:#e0472f">
-      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="7" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="17" r="1.6" fill="currentColor"/></svg></span>
-      <span><b data-t="traffic">Traffic</b><small data-t="trafficSub">Live traffic</small></span>
-    </a>
-    <a class="tile" href="#chargers" style="--c:#16a34a">
-      <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></span>
-      <span><b data-t="chargers">Chargers</b><small data-t="chargersSub">Chargers near you</small></span>
-    </a>
-    <a class="tile" href="#saved" style="--c:#b45309">
-      <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h12v20l-6-4-6 4z"/></svg></span>
-      <span><b data-t="saved">Saved</b><small data-t="savedSub">Saved routes</small></span>
-    </a>
-    <a class="tile" href="https://www.youtube.com/" style="--c:#ff0033">
-      <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
-      <span><b>YouTube</b><small>youtube.com</small></span>
-    </a>
-    <a class="tile" href="#games" style="--c:#7c3aed">
-      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5"/><circle cx="16" cy="11.5" r="1" fill="currentColor"/><circle cx="18" cy="14" r="1" fill="currentColor"/></svg></span>
-      <span><b data-t="games">Games</b><small data-t="gamesSub">For when you're parked</small></span>
-    </a>
-    <a class="tile" href="#engine" style="--c:#0891b2">
-      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/></svg></span>
-      <span><b data-t="engine">Engine sound</b><small data-t="engineSub">V8 · V12 · Turbo · Spaceship</small></span>
-    </a>
-  </div>
+  <div class="tiles" id="tiles"></div>
 </section>
 
 <!-- MAP VIEWS (drive / traffic / chargers) -->
@@ -221,6 +219,7 @@ button{cursor:pointer}
     <div id="preview" class="card" hidden>
       <h2 id="pvName"></h2>
       <div id="pvAddr"></div>
+      <div id="pvWx" hidden></div>
       <div class="alts" id="alts"></div>
       <div class="btns">
         <button class="btn go" id="btnGo" data-t="go">Go</button>
@@ -249,9 +248,18 @@ button{cursor:pointer}
     <button class="rb" id="bChg" aria-pressed="false" title="Chargers"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></button>
     <button class="rb" id="bVoice" aria-pressed="true" title="Voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8a5 5 0 0 1 0 8"/></svg></button>
     <button class="rb" id="bEngine" aria-pressed="false" title="Engine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10h2V8h4V6h4v2h3l2 3h2v5h-2l-2 3H9l-2-2H4z" fill="currentColor" fill-opacity=".25"/><path d="M4 10h2V8h4V6h4v2h3l2 3h2v5h-2l-2 3H9l-2-2H4z"/></svg></button>
+    <button class="rb" id="bCam" aria-pressed="true" title="Speed cameras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></button>
+    <button class="rb" id="bCamAdd" title="Add camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="8" width="12" height="9" rx="2"/><path d="m14 11 4-2.5v8L14 14"/><path d="M19 2v6M16 5h6"/></svg></button>
     <button class="rb" id="bMe" aria-pressed="true" title="Center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
   </div>
 
+  <div id="radar" class="card" hidden role="alert"><div class="lim" id="radarLim">!</div><div><b id="radarDist"></b><span data-t="camAhead">Speed camera ahead</span></div></div>
+  <div id="camSheet" class="card" hidden>
+    <h2 data-t="addCam">Add speed camera</h2>
+    <p data-t="addCamHint">Added at your location and driving direction. Everyone using the app will see it.</p>
+    <div class="limGrid" id="limGrid"></div>
+    <button class="btn" id="camCancel" data-t="cancel">Cancel</button>
+  </div>
   <div id="legend" class="card legend" hidden>
     <span><i style="background:var(--ok)"></i><span data-t="fast">Free flow</span></span>
     <span><i style="background:var(--slow)"></i><span data-t="slow">Slow</span></span>
@@ -278,19 +286,35 @@ button{cursor:pointer}
 
 <!-- SETUP (no key yet) -->
 <section id="setup" class="view" hidden>
-  <div class="card">
-    <h1 data-t="setupTitle">Google Maps key</h1>
-    <p data-t="setupText">The map, live traffic, search and chargers run on Google Maps Platform. Paste your API key once; it stays in this browser only.</p>
-    <ol>
-      <li>console.cloud.google.com → APIs &amp; Services</li>
-      <li>Maps JavaScript API · Routes API · Places API (New)</li>
-      <li>Credentials → API key → HTTP referrer: <code>mikheilkvezereli.github.io/*</code></li>
-    </ol>
-    <input id="keyIn" type="text" spellcheck="false" autocomplete="off" placeholder="AIza…">
-    <label for="ocmIn" style="color:var(--muted);font-size:15px" data-t="ocmLabel">Open Charge Map key</label>
-    <input id="ocmIn" type="text" spellcheck="false" autocomplete="off" placeholder="openchargemap.org → My Profile → My Apps" style="height:62px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:0 16px;font:500 16px ui-monospace,Menlo,monospace;user-select:text">
-    <div class="btns"><button class="btn go" id="keySave" data-t="save">Save</button><a class="btn" href="#home" style="display:grid;place-items:center;text-decoration:none" data-t="back">Back</a></div>
+  <div class="setTop"><a class="iconBtn" href="#home" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></a><h1 data-t="settings">Settings</h1></div>
+  <div class="setGrid">
+    <div class="card setCard">
+      <h2>Google Maps</h2>
+      <p data-t="setupText">The map, live traffic, search and chargers run on Google Maps Platform.</p>
+      <ol><li>console.cloud.google.com → APIs &amp; Services</li><li>Maps JavaScript API · Routes API · Places API (New)</li><li>Credentials → API key → <code>mikheilkvezereli.github.io/*</code></li></ol>
+      <input id="keyIn" type="text" spellcheck="false" autocomplete="off" placeholder="AIza…">
+    </div>
+    <div class="card setCard">
+      <h2 data-t="voiceTitle">Georgian voice (Azure)</h2>
+      <p data-t="azHelp">portal.azure.com → Create resource → Speech → Pricing tier Free F0. Copy KEY 1 and the Location/Region.</p>
+      <input id="azKey" type="text" spellcheck="false" autocomplete="off" placeholder="Azure Speech KEY 1">
+      <div class="two"><input id="azRegion" type="text" spellcheck="false" autocomplete="off" placeholder="westeurope">
+        <select id="azVoice"><option value="ka-GE-EkaNeural">Eka ♀</option><option value="ka-GE-GiorgiNeural">Giorgi ♂</option></select></div>
+      <button class="btn" id="azTest" data-t="test">Test</button>
+    </div>
+    <div class="card setCard">
+      <h2 data-t="camsTitle">Speed cameras (Firebase)</h2>
+      <p data-t="fbHelp">console.firebase.google.com → new project → Firestore Database. Paste the Project ID and Web API key (Project settings → General). Rules are in the README.</p>
+      <input id="fbProject" type="text" spellcheck="false" autocomplete="off" placeholder="Project ID">
+      <input id="fbKey" type="text" spellcheck="false" autocomplete="off" placeholder="Web API key (AIza…)">
+    </div>
+    <div class="card setCard">
+      <h2>Open Charge Map</h2>
+      <p data-t="ocmLabel">Open Charge Map key (optional, more chargers)</p>
+      <input id="ocmIn" type="text" spellcheck="false" autocomplete="off" placeholder="openchargemap.org → My Profile → My Apps">
+    </div>
   </div>
+  <div class="setSave btns"><button class="btn go" id="keySave" data-t="save">Save</button></div>
 </section>
 
 <!-- GAMES / ENGINE (filled by games.js / engine.js) -->
@@ -327,7 +351,11 @@ const T = {
       inTraffic:"in traffic",delay:"min delay",noDelay:"no delays",fastest:"Fastest",via:"via",hr:"h",
       noLoc:"Location not available yet — route starts from the map center.",locDenied:"Location access denied. Allow it in browser settings.",
       routeFail:"Could not build a route.",searchFail:"Search failed. Check internet or API key.",rerouting:"Rerouting",
-      arrived:"You have arrived",started:"Route started",updated:"Traffic updated",chgNone:"No chargers found here.",chgFail:"Chargers could not load.",noLive:"no live status",outOfOrder:"out of order",ocmLabel:"Open Charge Map key (optional, more chargers)",
+      arrived:"You have arrived",started:"Route started",updated:"Traffic updated",chgNone:"No chargers found here.",chgFail:"Chargers could not load.",noLive:"no live status",settings:"Settings",voiceTitle:"Georgian voice (Azure)",azHelp:"portal.azure.com → Create resource → Speech → Pricing tier Free F0. Copy KEY 1 and the Location/Region (e.g. westeurope).",
+      camsTitle:"Speed cameras (Firebase)",fbHelp:"console.firebase.google.com → new project → Firestore Database → Create. Paste the Project ID and the Web API key (Project settings → General). Security rules are in the README.",
+      test:"Test",camAhead:"Speed camera ahead",addCam:"Add speed camera",addCamHint:"Added at your location and driving direction. Everyone using the app will see it.",cancel:"Cancel",
+      fbNeeded:"Shared cameras need Firebase — add it in Settings.",camFail:"Could not save the camera.",camAdded:"Camera added. Thank you!",saved2:"Saved",
+      wStorm:"Thunderstorm",wSnow:"Snow",wIce:"Ice risk",wHeavyRain:"Heavy rain",wFog:"Fog",atArrival:"At arrival",edit:"Edit",done:"Done",addLink:"Add a link",linkName:"Name",add:"Add",voiceFail:"Azure voice failed: ",outOfOrder:"out of order",ocmLabel:"Open Charge Map key (optional, more chargers)",
       available:"free",busy:"busy",connectors:"connectors",keyBad:"Google rejected the API key. Check it and the enabled APIs.",
       in:"In",meters:"meters",now:"Now",gamesSub:"For when you're parked",engineSub:"V8 · V12 · Turbo · Spaceship"},
   ka:{georgia:"საქართველო",drive:"მგზავრობა",driveSub:"სად მივდივართ?",traffic:"საცობები",trafficSub:"ცოცხალი მოძრაობა",chargers:"დამტენები",chargersSub:"დამტენები ახლოს",
@@ -339,7 +367,11 @@ const T = {
       inTraffic:"საცობების გათვალისწინებით",delay:"წთ დაყოვნება",noDelay:"დაყოვნება არ არის",fastest:"ყველაზე სწრაფი",via:"გზით:",hr:"სთ",
       noLoc:"მდებარეობა ჯერ უცნობია — მარშრუტი რუკის ცენტრიდან აიგო.",locDenied:"მდებარეობაზე წვდომა უარყოფილია. დაუშვი ბრაუზერის პარამეტრებში.",
       routeFail:"მარშრუტი ვერ აიგო.",searchFail:"ძებნა ვერ მოხერხდა. შეამოწმე ინტერნეტი ან API გასაღები.",rerouting:"მარშრუტი ხელახლა იგება",
-      arrived:"მიხვედით",started:"მარშრუტი დაიწყო",updated:"საცობები განახლდა",chgNone:"აქ დამტენი ვერ მოიძებნა.",chgFail:"დამტენები ვერ ჩაიტვირთა.",noLive:"სტატუსი უცნობია",outOfOrder:"არ მუშაობს",ocmLabel:"Open Charge Map გასაღები (არასავალდებულო, მეტი დამტენი)",
+      arrived:"მიხვედით",started:"მარშრუტი დაიწყო",updated:"საცობები განახლდა",chgNone:"აქ დამტენი ვერ მოიძებნა.",chgFail:"დამტენები ვერ ჩაიტვირთა.",noLive:"სტატუსი უცნობია",settings:"პარამეტრები",voiceTitle:"ქართული ხმა (Azure)",azHelp:"portal.azure.com → Create resource → Speech → Pricing tier: Free F0. დააკოპირე KEY 1 და Location/Region (მაგ. westeurope).",
+      camsTitle:"რადარები (Firebase)",fbHelp:"console.firebase.google.com → ახალი პროექტი → Firestore Database → Create. ჩასვი Project ID და Web API key (Project settings → General). წესები README-შია.",
+      test:"მოსმენა",camAhead:"წინ სიჩქარის კამერაა",addCam:"რადარის დამატება",addCamHint:"დაემატება შენს ადგილას და მოძრაობის მიმართულებით. ყველა მომხმარებელი დაინახავს.",cancel:"გაუქმება",
+      fbNeeded:"საერთო რადარებისთვის Firebase საჭიროა — დაამატე პარამეტრებში.",camFail:"რადარი ვერ შეინახა.",camAdded:"რადარი დაემატა. მადლობა!",saved2:"შენახულია",
+      wStorm:"ჭექა-ქუხილი",wSnow:"თოვლი",wIce:"მოყინვის საფრთხე",wHeavyRain:"ძლიერი წვიმა",wFog:"ნისლი",atArrival:"ჩასვლისას",edit:"რედაქტირება",done:"მზადაა",addLink:"ბმულის დამატება",linkName:"სახელი",add:"დამატება",voiceFail:"Azure ხმა ვერ ჩაირთო: ",outOfOrder:"არ მუშაობს",ocmLabel:"Open Charge Map გასაღები (არასავალდებულო, მეტი დამტენი)",
       available:"თავისუფალი",busy:"დაკავებული",connectors:"შტეფსელი",keyBad:"Google-მა API გასაღები არ მიიღო. შეამოწმე გასაღები და ჩართული API-ები.",
       in:"",meters:"მეტრში",now:"ახლა",gamesSub:"როცა მანქანა დგას",engineSub:"V8 · V12 · ტურბო · სპეისშიპი"}
 };
@@ -351,7 +383,7 @@ function applyLang(){
   document.querySelectorAll("[data-tp]").forEach(e => e.placeholder = t(e.dataset.tp));
   document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang===LANG));
 }
-document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { LANG = b.dataset.lang; store.set("lang",LANG); applyLang(); renderSaved(); document.dispatchEvent(new Event("gd-lang")); });
+document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { LANG = b.dataset.lang; store.set("lang",LANG); applyLang(); renderSaved(); renderTiles(); document.dispatchEvent(new Event("gd-lang")); });
 
 /* ============ small helpers ============ */
 const $ = id => document.getElementById(id);
@@ -409,7 +441,7 @@ function show(id){
 function route(){
   const h = (location.hash||"#home").slice(1);
   if(h==="saved"){ show("saved"); renderSaved(); return; }
-  if(h==="setup"){ show("setup"); $("keyIn").value = KEY; $("ocmIn").value = store.get("ocmKey",""); return; }
+  if(h==="setup"){ show("setup"); fillSettings(); return; }
   if(h==="games"){ show("gamesView"); startGeo(); if(window.Games) Games.show(); return; }
   if(h==="engine"){ show("engineView"); startGeo(); if(window.Engine) Engine.renderView(); return; }
   if(h==="drive"||h==="traffic"||h==="chargers"){
@@ -420,7 +452,6 @@ function route(){
 }
 window.addEventListener("hashchange", route);
 $("keyBtn").onclick = () => location.hash = "setup";
-$("keySave").onclick = () => { const o=$("ocmIn").value.trim(); store.set("ocmKey",o); OCM_KEY=o; const v=$("keyIn").value.trim(); if(!v) return; KEY=v; store.set("key",v); location.hash="drive"; if(mapsLoading||mapsReady) location.reload(); };
 
 function mode(m){
   loadMaps().then(() => {
@@ -465,6 +496,7 @@ function initMap(){
     icon:{path:google.maps.SymbolPath.FORWARD_CLOSED_ARROW, scale:7, fillColor:"#3E6AE1", fillOpacity:1, strokeColor:"#fff", strokeWeight:2.5, rotation:0}});
   map.addListener("dragstart", () => setFollow(false));
   startGeo();
+  loadCams();
 }
 function setFollow(on){ S.follow=on; $("bMe").setAttribute("aria-pressed", on); if(on && S.pos && map){ map.panTo(S.pos); if(S.nav) map.setZoom(17); } }
 function setTraffic(on){ S.traffic=on; $("bTraffic").setAttribute("aria-pressed",on); if(trafficLayer) trafficLayer.setMap(on?map:null); }
@@ -496,6 +528,8 @@ function onPos(p, speedMs, head){
   if(carMarker){ carMarker.setPosition(p); carMarker.setVisible(true); const ic=carMarker.getIcon(); ic.rotation=S.heading; carMarker.setIcon(ic); }
   if(map && (S.follow || first)) map.panTo(p);
   if(S.nav) updateNav();
+  checkCams();
+  if(first) wxHome();
 }
 
 /* ============ search (Places API New) ============ */
@@ -612,6 +646,7 @@ function showPreview(){
   $("preview").hidden=false; setFollow(false);
   const bnd = new google.maps.LatLngBounds(); S.routes[S.sel].path.forEach(p=>bnd.extend(p));
   map.fitBounds(bnd, {left:500, top:40, right:120, bottom:40});
+  routeWeather(S.routes[S.sel]);
 }
 $("btnCancel").onclick = endRoute;
 $("btnEnd").onclick = endRoute;
@@ -704,7 +739,9 @@ let voice=null, actx=null;
 function pickVoice(){ if(!("speechSynthesis" in window)) return; const vs=speechSynthesis.getVoices();
   voice = vs.find(v=>v.lang.toLowerCase().startsWith(LANG)) || null; }
 if("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function speak(txt){ if(!S.voice || !txt) return; pickVoice(); if(!voice) return;
+function speak(txt){ if(!S.voice || !txt) return;
+  if(LANG==="ka" && AZ.key){ azureSay(txt).catch(e => { if(!speak.warned){ speak.warned=1; toast(t("voiceFail")+e.message, 6000); } }); return; }
+  pickVoice(); if(!voice) return;
   try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(txt); u.voice=voice; u.lang=voice.lang; speechSynthesis.speak(u); }catch(e){} }
 function beep(n){ if(!S.voice) return;
   try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)();
@@ -854,8 +891,220 @@ function startSim(){
 }
 function stopSim(){ if(S.simTimer){ clearInterval(S.simTimer); S.simTimer=null; } }
 
+
+/* ============ home tiles (order, hide, own links) ============ */
+const IC = {
+  drive:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 21 21 12 16.5 3 21z"/></svg>',
+  traffic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="7" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="17" r="1.6" fill="currentColor"/></svg>',
+  chargers:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>',
+  saved:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h12v20l-6-4-6 4z"/></svg>',
+  youtube:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+  netflix:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h4l4 11V2h4v20h-4L10 11v11H6z"/></svg>',
+  games:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5"/><circle cx="16" cy="11.5" r="1" fill="currentColor"/><circle cx="18" cy="14" r="1" fill="currentColor"/></svg>',
+  engine:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/></svg>',
+  link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>'
+};
+const TILES = {
+  traffic:{href:"#traffic",c:"#e0472f",t:"traffic",s:"trafficSub"},
+  chargers:{href:"#chargers",c:"#16a34a",t:"chargers",s:"chargersSub"},
+  saved:{href:"#saved",c:"#b45309",t:"saved",s:"savedSub"},
+  youtube:{href:"https://www.youtube.com/",c:"#ff0033",name:"YouTube",sub:"youtube.com"},
+  netflix:{href:"https://www.netflix.com/",c:"#e50914",name:"Netflix",sub:"netflix.com"},
+  games:{href:"#games",c:"#7c3aed",t:"games",s:"gamesSub"},
+  engine:{href:"#engine",c:"#0891b2",t:"engine",s:"engineSub"}
+};
+const LINK_COLORS = ["#475569","#0f766e","#9333ea","#c2410c","#0369a1","#be123c"];
+let tcfg = store.get("tiles", null) || {order:["traffic","chargers","saved","youtube","netflix","games","engine"], hidden:[], custom:[]};
+Object.keys(TILES).forEach(id => { if(!tcfg.order.includes(id)) tcfg.order.push(id); });
+let editTiles = false;
+const hostOf = u => { try{ return new URL(u).hostname.replace(/^www\./,""); }catch(e){ return u; } };
+function tileDef(id){
+  if(TILES[id]) return TILES[id];
+  const c = tcfg.custom.find(x=>x.id===id);
+  return c ? {href:c.url, c:c.c, name:c.name, sub:hostOf(c.url), icon:IC.link, custom:true} : null;
+}
+function saveTiles(){ store.set("tiles", tcfg); renderTiles(); }
+function renderTiles(){
+  const box = $("tiles"); if(!box) return;
+  let h = '<a class="tile big" href="#drive" style="--c:var(--accent)"><span class="ic">'+IC.drive+'</span><span><b>'+esc(t("drive"))+'</b><small>'+esc(t("driveSub"))+'</small></span></a>';
+  tcfg.order.forEach((id,i) => {
+    const d = tileDef(id); if(!d) return;
+    const off = tcfg.hidden.includes(id); if(off && !editTiles) return;
+    const inner = '<span class="ic">'+(d.icon||IC[id])+'</span><span><b>'+esc(d.name||t(d.t))+'</b><small>'+esc(d.sub||t(d.s))+'</small></span>';
+    if(editTiles) h += '<div class="tile editing'+(off?' off':'')+'" style="--c:'+d.c+'">'+inner+
+      '<div class="tEd"><button data-mv="'+i+'" data-d="-1" aria-label="Move left">◀</button><button data-mv="'+i+'" data-d="1" aria-label="Move right">▶</button>'+
+      '<button data-hide="'+esc(id)+'" aria-label="'+(off?"Show":"Hide")+'">'+(off?"＋":"－")+'</button>'+(d.custom?'<button data-del="'+esc(id)+'" aria-label="Delete">✕</button>':'')+'</div></div>';
+    else h += '<a class="tile" href="'+esc(d.href)+'" style="--c:'+d.c+'">'+inner+'</a>';
+  });
+  if(editTiles) h += '<form class="tile addTile" id="addTile"><b>'+esc(t("addLink"))+'</b><input id="atName" required placeholder="'+esc(t("linkName"))+'"><input id="atUrl" type="text" inputmode="url" required placeholder="https://…"><button class="btn go" type="submit">'+esc(t("add"))+'</button></form>';
+  box.innerHTML = h;
+  box.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => { const i=+b.dataset.mv, j=i+(+b.dataset.d); if(j<0||j>=tcfg.order.length) return; [tcfg.order[i],tcfg.order[j]]=[tcfg.order[j],tcfg.order[i]]; saveTiles(); });
+  box.querySelectorAll("[data-hide]").forEach(b => b.onclick = () => { const id=b.dataset.hide; tcfg.hidden = tcfg.hidden.includes(id) ? tcfg.hidden.filter(x=>x!==id) : [...tcfg.hidden, id]; saveTiles(); });
+  box.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { const id=b.dataset.del; tcfg.custom=tcfg.custom.filter(x=>x.id!==id); tcfg.order=tcfg.order.filter(x=>x!==id); saveTiles(); });
+  const f = $("addTile");
+  if(f) f.onsubmit = e => { e.preventDefault(); let url=$("atUrl").value.trim(); if(!/^https?:\/\//i.test(url)) url="https://"+url;
+    const id="c"+Date.now(); tcfg.custom.push({id, name:$("atName").value.trim().slice(0,30), url, c:LINK_COLORS[tcfg.custom.length%LINK_COLORS.length]}); tcfg.order.push(id); saveTiles(); };
+  $("editBtn").textContent = editTiles ? t("done") : t("edit");
+}
+$("editBtn").onclick = () => { editTiles = !editTiles; renderTiles(); };
+
+/* ============ weather (Open-Meteo, free, no key) ============ */
+const WXI = c => c===0?"☀️": c<=2?"🌤": c===3?"☁️": c<=48?"🌫": c<=67?"🌧": c<=77?"🌨": c<=82?"🌦": c<=86?"🌨":"⛈";
+async function wxHome(){
+  const p = S.pos || START;
+  try{ const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude="+p.lat.toFixed(3)+"&longitude="+p.lng.toFixed(3)+"&current=temperature_2m,weather_code&timezone=auto");
+    const c = (await r.json()).current; $("wxHome").textContent = " · "+WXI(c.weather_code)+" "+Math.round(c.temperature_2m)+"°"; }catch(e){}
+}
+function hazard(code, temp, prec){
+  if(code>=95) return {lvl:3,k:"wStorm"};
+  if((code>=71&&code<=77)||code===85||code===86) return {lvl:3,k:"wSnow"};
+  if([56,57,66,67].includes(code) || (temp<=1 && prec>0)) return {lvl:3,k:"wIce"};
+  if(code===65||code===82) return {lvl:2,k:"wHeavyRain"};
+  if(code===45||code===48) return {lvl:1,k:"wFog"};
+  return null;
+}
+let wxReq = 0;
+async function routeWeather(r){
+  const box=$("pvWx"), my=++wxReq; box.hidden=true;
+  const P=r.path, cum=[0]; for(let i=1;i<P.length;i++) cum[i]=cum[i-1]+dist(P[i-1],P[i]);
+  const total=cum[cum.length-1]; if(!total) return;
+  const n=Math.min(8, Math.max(2, Math.ceil(total/25000)+1)), pts=[];
+  for(let k=1;k<=n;k++){ const goal=total*k/n; let i=cum.findIndex(d=>d>=goal); if(i<0) i=P.length-1; pts.push({p:P[i], km:Math.round(cum[i]/1000), eta:Date.now()/1000 + r.dur*(cum[i]/total)}); }
+  try{
+    const u="https://api.open-meteo.com/v1/forecast?latitude="+pts.map(x=>x.p.lat.toFixed(3)).join(",")+"&longitude="+pts.map(x=>x.p.lng.toFixed(3)).join(",")+
+      "&hourly=temperature_2m,weather_code,precipitation&forecast_days=2&timeformat=unixtime";
+    let j = await (await fetch(u)).json(); if(!Array.isArray(j)) j=[j];
+    if(my!==wxReq) return;
+    let worst=null, dest=null;
+    pts.forEach((pt,i) => { const h=j[i] && j[i].hourly; if(!h) return;
+      let bi=0; h.time.forEach((tm,k)=>{ if(Math.abs(tm-pt.eta)<Math.abs(h.time[bi]-pt.eta)) bi=k; });
+      const w={code:h.weather_code[bi], temp:h.temperature_2m[bi], prec:h.precipitation[bi], km:pt.km}, hz=hazard(w.code,w.temp,w.prec);
+      if(hz && (!worst || hz.lvl>worst.lvl)) worst={...hz, km:w.km};
+      if(i===pts.length-1) dest=w; });
+    let html = dest ? esc(t("atArrival"))+": "+WXI(dest.code)+" "+Math.round(dest.temp)+"°" : "";
+    if(worst) html = "⚠ "+esc(t(worst.k))+(LANG==="ka" ? " ~"+worst.km+" კმ-ზე" : " at ~"+worst.km+" km")+(html?" · "+html:"");
+    box.innerHTML = html; box.classList.toggle("warn", !!worst); box.hidden = !html;
+  }catch(e){}
+}
+
+/* ============ Georgian voice (Azure Speech, Eka / Giorgi) ============ */
+let AZ = store.get("azure", {key:"", region:"westeurope", voice:"ka-GE-EkaNeural"});
+const ttsMem = new Map(); let ttsAudio = null;
+const xmlEsc = s => s.replace(/[<>&'"]/g, c => ({"<":"&lt;",">":"&gt;","&":"&amp;","'":"&apos;",'"':"&quot;"}[c]));
+async function azureAudio(text){
+  const id = AZ.voice+"|"+text; if(ttsMem.has(id)) return ttsMem.get(id);
+  const ck = location.origin+"/__tts/"+encodeURIComponent(id).slice(0,1500);
+  let cache=null;
+  try{ cache = await caches.open("gd-tts"); const hit = await cache.match(ck); if(hit){ const u=URL.createObjectURL(await hit.blob()); ttsMem.set(id,u); return u; } }catch(e){}
+  const r = await fetch("https://"+encodeURIComponent(AZ.region||"westeurope")+".tts.speech.microsoft.com/cognitiveservices/v1", {method:"POST",
+    headers:{"Ocp-Apim-Subscription-Key":AZ.key, "Content-Type":"application/ssml+xml", "X-Microsoft-OutputFormat":"audio-24khz-48kbitrate-mono-mp3"},
+    body:"<speak version='1.0' xml:lang='ka-GE'><voice name='"+AZ.voice+"'>"+xmlEsc(text)+"</voice></speak>"});
+  if(!r.ok) throw new Error("HTTP "+r.status);
+  const blob = await r.blob();
+  try{ if(cache) await cache.put(ck, new Response(blob, {headers:{"Content-Type":"audio/mpeg"}})); }catch(e){}
+  const u = URL.createObjectURL(blob); ttsMem.set(id,u); return u;
+}
+async function azureSay(text){ const u = await azureAudio(text); if(ttsAudio) ttsAudio.pause(); ttsAudio = new Audio(u); await ttsAudio.play(); }
+
+/* ============ speed cameras: OpenStreetMap + shared Firebase list ============ */
+let FB = store.get("fb", {project:"", key:""});
+let cams=[], camMarkers=[], camOn=store.get("camOn", true); const camAlerted=new Set();
+const angDiff = (a,b) => Math.abs(((a-b+540)%360)-180);
+const fsUrl = () => "https://firestore.googleapis.com/v1/projects/"+encodeURIComponent(FB.project)+"/databases/(default)/documents/cameras";
+async function camsOSM(){
+  const c = store.get("osmCams", null); if(c && Date.now()-c.t < 864e5) return c.d;
+  const bb="41.0,39.9,43.7,46.8", q='[out:json][timeout:25];(node["highway"="speed_camera"]('+bb+');node["enforcement"="maxspeed"]('+bb+'););out;';
+  const r = await fetch("https://overpass-api.de/api/interpreter", {method:"POST", body:"data="+encodeURIComponent(q)});
+  const d = ((await r.json()).elements||[]).filter(e=>e.lat).map(e=>{ const tg=e.tags||{}; return {id:"o"+e.id, lat:e.lat, lng:e.lon, lim:parseInt(tg.maxspeed)||null, dir:parseFloat(tg.direction), src:"osm"}; });
+  store.set("osmCams", {t:Date.now(), d}); return d;
+}
+async function camsFB(){
+  if(!FB.project || !FB.key) return [];
+  const out=[]; let tok="";
+  for(let i=0;i<10;i++){
+    const r = await fetch(fsUrl()+"?pageSize=300&key="+encodeURIComponent(FB.key)+(tok?"&pageToken="+encodeURIComponent(tok):""));
+    if(!r.ok) throw new Error("Firebase "+r.status);
+    const j = await r.json(), num = v => v ? Number(v.doubleValue ?? v.integerValue) : NaN;
+    (j.documents||[]).forEach(d => { const f=d.fields||{}; out.push({id:d.name, lat:num(f.lat), lng:num(f.lng), lim:num(f.lim)||null, dir:num(f.dir), src:"fb"}); });
+    tok = j.nextPageToken; if(!tok) break;
+  }
+  return out;
+}
+async function loadCams(){
+  const r = await Promise.allSettled([camsOSM(), camsFB()]);
+  const all = r.flatMap(x => x.status==="fulfilled" ? x.value : []).filter(c => !isNaN(c.lat) && !isNaN(c.lng));
+  cams = all.filter((c,i) => !all.slice(0,i).some(o => dist(o,c) < 25));
+  drawCams();
+}
+function drawCams(){
+  if(!map) return; camMarkers.forEach(m=>m.setMap(null));
+  camMarkers = cams.map(c => new google.maps.Marker({map:camOn?map:null, position:{lat:c.lat,lng:c.lng}, zIndex:450, clickable:false,
+    label:{text:c.lim?String(c.lim):"!", color:"#111", fontSize:"11px", fontWeight:"700"},
+    icon:{path:google.maps.SymbolPath.CIRCLE, scale:12, fillColor:"#fff", fillOpacity:1, strokeColor:"#ef4444", strokeWeight:4}}));
+  $("bCam").setAttribute("aria-pressed", camOn);
+}
+function checkCams(){
+  const box=$("radar");
+  if(!camOn || !S.pos || S.speed < 8){ box.hidden=true; $("speed").classList.remove("over"); return; }
+  let hit=null, hd=1e9;
+  for(const c of cams){
+    const d = dist(S.pos, c);
+    if(d > 900){ camAlerted.delete(c.id); continue; }
+    if(d > 500) continue;
+    const ahead = angDiff(bearing(S.pos,c), S.heading) < 40, facing = isNaN(c.dir) || angDiff(c.dir, S.heading) < 60;
+    if(ahead && facing && d < hd){ hit=c; hd=d; }
+  }
+  if(!hit){ box.hidden=true; $("speed").classList.remove("over"); return; }
+  const f=fmtDist(hd); $("radarDist").textContent = f.v+" "+f.u; $("radarLim").textContent = hit.lim || "!"; box.hidden=false;
+  $("speed").classList.toggle("over", !!hit.lim && S.speed > hit.lim+3);
+  if(!camAlerted.has(hit.id)){ camAlerted.add(hit.id); beep(3);
+    speak(LANG==="ka" ? "წინ რადარია"+(hit.lim?", ლიმიტი "+hit.lim:"") : "Speed camera ahead"+(hit.lim?", limit "+hit.lim:"")); }
+}
+async function addCam(lim){
+  $("camSheet").hidden = true;
+  if(!FB.project || !FB.key){ toast(t("fbNeeded"), 5000); return; }
+  const p = S.pos || {lat:map.getCenter().lat(), lng:map.getCenter().lng()};
+  const fields = {lat:{doubleValue:p.lat}, lng:{doubleValue:p.lng}, lim:{integerValue:String(lim)}, created:{timestampValue:new Date().toISOString()}};
+  if(S.speed > 8) fields.dir = {doubleValue:Math.round(S.heading)};
+  try{
+    const r = await fetch(fsUrl()+"?key="+encodeURIComponent(FB.key), {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({fields})});
+    if(!r.ok) throw new Error(r.status);
+    cams.push({id:"new"+Date.now(), lat:p.lat, lng:p.lng, lim, dir:fields.dir?fields.dir.doubleValue:NaN, src:"fb"}); drawCams(); toast(t("camAdded"));
+  }catch(e){ toast(t("camFail")); }
+}
+$("limGrid").innerHTML = [30,40,50,60,70,80,90,100,110,120].map(v=>'<button data-lim="'+v+'">'+v+'</button>').join("");
+$("limGrid").querySelectorAll("[data-lim]").forEach(b => b.onclick = () => addCam(+b.dataset.lim));
+$("bCamAdd").onclick = () => { $("camSheet").hidden = false; };
+$("camCancel").onclick = () => { $("camSheet").hidden = true; };
+$("bCam").onclick = () => { camOn = !camOn; store.set("camOn", camOn); drawCams(); checkCams(); };
+
+/* ============ settings ============ */
+function fillSettings(){
+  $("keyIn").value = KEY; $("ocmIn").value = store.get("ocmKey","");
+  $("azKey").value = AZ.key; $("azRegion").value = AZ.region; $("azVoice").value = AZ.voice;
+  $("fbProject").value = FB.project; $("fbKey").value = FB.key;
+}
+function readSettings(){
+  AZ = {key:$("azKey").value.trim(), region:($("azRegion").value.trim()||"westeurope").toLowerCase().replace(/\s+/g,""), voice:$("azVoice").value};
+  FB = {project:$("fbProject").value.trim(), key:$("fbKey").value.trim()};
+  OCM_KEY = $("ocmIn").value.trim();
+  store.set("azure", AZ); store.set("fb", FB); store.set("ocmKey", OCM_KEY);
+}
+$("azTest").onclick = () => { readSettings(); if(!AZ.key){ toast(t("voiceFail")+"key"); return; }
+  azureSay("გამარჯობა! 300 მეტრში მოუხვიეთ მარჯვნივ, რუსთაველის გამზირზე.").catch(e => toast(t("voiceFail")+e.message, 6000)); };
+$("keySave").onclick = () => {
+  readSettings();
+  const v=$("keyIn").value.trim(), changed = v && v!==KEY;
+  if(v){ KEY=v; store.set("key",v); }
+  toast(t("saved2"), 1500);
+  if(mapsReady) loadCams();
+  if(changed && (mapsLoading||mapsReady)){ location.hash="drive"; location.reload(); return; }
+  location.hash = KEY ? "drive" : "setup";
+};
+
 /* ============ boot ============ */
-applyLang(); route();
+applyLang(); renderTiles(); route();
+startGeo(); wxHome(); setInterval(wxHome, 15*60*1000);
 // link from a phone: ?to=41.70,44.80&name=Philharmonic
 (() => { const to=(qs.get("to")||"").split(",").map(Number);
   if(to.length===2 && to.every(n=>!isNaN(n)) && KEY){ location.hash="drive"; loadMaps().then(()=>pick({name:qs.get("name")||"📍", addr:"", lat:to[0], lng:to[1]})); } })();
