@@ -193,16 +193,14 @@ button{cursor:pointer}
       <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
       <span><b>YouTube</b><small>youtube.com</small></span>
     </a>
-    <div class="tile soon" aria-disabled="true" style="--c:#7c3aed">
-      <span class="tag" data-t="soon">Soon</span>
+    <a class="tile" href="#games" style="--c:#7c3aed">
       <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5"/><circle cx="16" cy="11.5" r="1" fill="currentColor"/><circle cx="18" cy="14" r="1" fill="currentColor"/></svg></span>
-      <span><b data-t="games">Games</b></span>
-    </div>
-    <div class="tile soon" aria-disabled="true" style="--c:#0891b2">
-      <span class="tag" data-t="soon">Soon</span>
+      <span><b data-t="games">Games</b><small data-t="gamesSub">For when you're parked</small></span>
+    </a>
+    <a class="tile" href="#engine" style="--c:#0891b2">
       <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/></svg></span>
-      <span><b data-t="engine">Engine sound</b></span>
-    </div>
+      <span><b data-t="engine">Engine sound</b><small data-t="engineSub">V8 · V12 · Turbo · Spaceship</small></span>
+    </a>
   </div>
 </section>
 
@@ -248,6 +246,7 @@ button{cursor:pointer}
     <button class="rb" id="bTraffic" aria-pressed="true" title="Traffic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="7" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="17" r="1.6" fill="currentColor"/></svg></button>
     <button class="rb" id="bChg" aria-pressed="false" title="Chargers"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></button>
     <button class="rb" id="bVoice" aria-pressed="true" title="Voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8a5 5 0 0 1 0 8"/></svg></button>
+    <button class="rb" id="bEngine" aria-pressed="false" title="Engine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10h2V8h4V6h4v2h3l2 3h2v5h-2l-2 3H9l-2-2H4z" fill="currentColor" fill-opacity=".25"/><path d="M4 10h2V8h4V6h4v2h3l2 3h2v5h-2l-2 3H9l-2-2H4z"/></svg></button>
     <button class="rb" id="bMe" aria-pressed="true" title="Center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
   </div>
 
@@ -290,6 +289,10 @@ button{cursor:pointer}
   </div>
 </section>
 
+<!-- GAMES / ENGINE (filled by games.js / engine.js) -->
+<section id="gamesView" class="view" hidden></section>
+<section id="engineView" class="view" hidden></section>
+
 <div id="toast" role="status" hidden></div>
 
 <script>
@@ -322,7 +325,7 @@ const T = {
       routeFail:"Could not build a route.",searchFail:"Search failed. Check internet or API key.",rerouting:"Rerouting",
       arrived:"You have arrived",started:"Route started",updated:"Traffic updated",chgNone:"No chargers found here.",chgFail:"Chargers could not load.",
       available:"free",busy:"busy",connectors:"connectors",keyBad:"Google rejected the API key. Check it and the enabled APIs.",
-      in:"In",meters:"meters",now:"Now"},
+      in:"In",meters:"meters",now:"Now",gamesSub:"For when you're parked",engineSub:"V8 · V12 · Turbo · Spaceship"},
   ka:{georgia:"საქართველო",drive:"მგზავრობა",driveSub:"სად მივდივართ?",traffic:"საცობები",trafficSub:"ცოცხალი მოძრაობა",chargers:"დამტენები",chargersSub:"დამტენები ახლოს",
       saved:"შენახული",savedSub:"შენახული მარშრუტები",soon:"მალე",games:"თამაშები",engine:"ძრავის ხმა",fullscreen:"სრული ეკრანი",whereTo:"სად მივდივართ?",go:"წასვლა",end:"დასრულება",
       arrival:"ჩასვლა",min:"წთ",km:"კმ",kmh:"კმ/სთ",chargersNear:"დამტენები ახლოს",searchHere:"აქ ძებნა",fast:"თავისუფალი",slow:"ნელი",jam:"საცობი",
@@ -334,7 +337,7 @@ const T = {
       routeFail:"მარშრუტი ვერ აიგო.",searchFail:"ძებნა ვერ მოხერხდა. შეამოწმე ინტერნეტი ან API გასაღები.",rerouting:"მარშრუტი ხელახლა იგება",
       arrived:"მიხვედით",started:"მარშრუტი დაიწყო",updated:"საცობები განახლდა",chgNone:"აქ დამტენი ვერ მოიძებნა.",chgFail:"დამტენები ვერ ჩაიტვირთა.",
       available:"თავისუფალი",busy:"დაკავებული",connectors:"შტეფსელი",keyBad:"Google-მა API გასაღები არ მიიღო. შეამოწმე გასაღები და ჩართული API-ები.",
-      in:"",meters:"მეტრში",now:"ახლა"}
+      in:"",meters:"მეტრში",now:"ახლა",gamesSub:"როცა მანქანა დგას",engineSub:"V8 · V12 · ტურბო · სპეისშიპი"}
 };
 let LANG = store.get("lang","ka");
 const t = k => (T[LANG] && T[LANG][k]) || T.en[k] || k;
@@ -344,11 +347,13 @@ function applyLang(){
   document.querySelectorAll("[data-tp]").forEach(e => e.placeholder = t(e.dataset.tp));
   document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang===LANG));
 }
-document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { LANG = b.dataset.lang; store.set("lang",LANG); applyLang(); renderSaved(); });
+document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { LANG = b.dataset.lang; store.set("lang",LANG); applyLang(); renderSaved(); document.dispatchEvent(new Event("gd-lang")); });
 
 /* ============ small helpers ============ */
 const $ = id => document.getElementById(id);
 function toast(msg, ms=3200){ const e=$("toast"); e.textContent=msg; e.hidden=false; clearTimeout(e._t); e._t=setTimeout(()=>e.hidden=true, ms); }
+// shared with engine.js and games.js
+window.GD = { lang:()=>LANG, t:k=>t(k), toast:(m,ms)=>toast(m,ms), store };
 const rad = d => d*Math.PI/180;
 function dist(a,b){ const R=6371000, dLa=rad(b.lat-a.lat), dLo=rad(b.lng-a.lng);
   const h=Math.sin(dLa/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
@@ -393,11 +398,16 @@ const S = {
 let map=null, trafficLayer=null, carMarker=null, destMarker=null, routeLines=[], chgMarkers=[], mapsReady=false, mapsLoading=false;
 
 /* ============ routing (views) ============ */
-function show(id){ ["home","mapView","saved","setup"].forEach(v => $(v).hidden = v!==id); }
+function show(id){
+  ["home","mapView","saved","setup","gamesView","engineView"].forEach(v => $(v).hidden = v!==id);
+  if(id!=="gamesView" && window.Games) Games.hide();
+}
 function route(){
   const h = (location.hash||"#home").slice(1);
   if(h==="saved"){ show("saved"); renderSaved(); return; }
   if(h==="setup"){ show("setup"); $("keyIn").value = KEY; return; }
+  if(h==="games"){ show("gamesView"); startGeo(); if(window.Games) Games.show(); return; }
+  if(h==="engine"){ show("engineView"); startGeo(); if(window.Engine) Engine.renderView(); return; }
   if(h==="drive"||h==="traffic"||h==="chargers"){
     if(!KEY){ location.hash = "setup"; return; }
     show("mapView"); mode(h); return;
@@ -459,19 +469,25 @@ $("bTraffic").onclick = () => { setTraffic(!S.traffic); $("legend").hidden = !S.
 $("bChg").onclick = () => setChargers(!S.showChg);
 $("bMe").onclick = () => setFollow(true);
 $("bVoice").setAttribute("aria-pressed", S.voice);
+$("bEngine").onclick = () => { if(window.Engine) Engine.toggle(); };
 $("bVoice").onclick = () => { S.voice=!S.voice; store.set("voice",S.voice); $("bVoice").setAttribute("aria-pressed",S.voice); if(S.voice) beep(1); };
 
 /* ============ location ============ */
 function startGeo(){
-  if(S.sim) return;
+  if(S.sim || startGeo.on) return;
   if(!("geolocation" in navigator)) return;
+  startGeo.on = true;
   navigator.geolocation.watchPosition(g => { if(!S.simTimer) onPos({lat:g.coords.latitude,lng:g.coords.longitude}, g.coords.speed, g.coords.heading); },
     e => { if(e.code===1) toast(t("locDenied")); }, {enableHighAccuracy:true, maximumAge:1000, timeout:20000});
 }
 function onPos(p, speedMs, head){
   if(S.pos && (head==null || isNaN(head))){ if(dist(S.pos,p)>3) S.heading = bearing(S.pos,p); } else if(head!=null && !isNaN(head)) S.heading = head;
   const first = !S.pos; S.pos = p;
+  const now = Date.now();
   if(speedMs!=null && !isNaN(speedMs)) S.speed = speedMs*3.6;
+  else if(S.lastFix && now-S.lastFix.t > 400) S.speed = dist(S.lastFix.p, p)/((now-S.lastFix.t)/1000)*3.6;
+  S.lastFix = {p, t:now};
+  document.dispatchEvent(new CustomEvent("gd-speed", {detail:{kmh:S.speed, real:!S.simTimer}}));
   $("spd").textContent = Math.round(S.speed);
   if(carMarker){ carMarker.setPosition(p); carMarker.setVisible(true); const ic=carMarker.getIcon(); ic.rotation=S.heading; carMarker.setIcon(ic); }
   if(map && (S.follow || first)) map.panTo(p);
@@ -771,6 +787,13 @@ applyLang(); route();
 // link from a phone: ?to=41.70,44.80&name=Philharmonic
 (() => { const to=(qs.get("to")||"").split(",").map(Number);
   if(to.length===2 && to.every(n=>!isNaN(n)) && KEY){ location.hash="drive"; loadMaps().then(()=>pick({name:qs.get("name")||"📍", addr:"", lat:to[0], lng:to[1]})); } })();
+</script>
+<script src="engine.js"></script>
+<script src="games.js"></script>
+<script>
+// views opened directly by URL (e.g. #games) before the modules loaded
+if(location.hash==="#games") Games.show();
+if(location.hash==="#engine") Engine.renderView();
 </script>
 </body>
 </html>

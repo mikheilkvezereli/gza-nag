@@ -13,7 +13,8 @@ Navigation home screen for the Tesla browser. Map, live traffic, EV chargers and
 | Chargers | Nearby chargers: max kW, connector types, live free/busy where Google has it | Places API (New) Nearby Search, `evChargeOptions` |
 | Saved | Starred and recent destinations (stored in the browser) | — |
 | YouTube | Opens youtube.com | — |
-| Games, Engine sound | Coming soon | — |
+| Games | Snake, Blocks, 2048, Highway racer, Georgia quiz (44 questions), Tic-tac-toe and Connect Four for 2 players. Locks while driving (GPS > 5 km/h) | — |
+| Engine sound | Synthesized V8, V12, Turbo 4 (whistle + blow-off), Spaceship. Follows GPS speed/acceleration with an automatic gearbox; Test mode has a hold-to-accelerate pedal and a speed slider; quick on/off button on the map | — |
 
 ## Setup (one time)
 1. Go to https://console.cloud.google.com, create a project and attach billing.
