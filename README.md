@@ -10,7 +10,7 @@ Navigation home screen for the Tesla browser. Map, live traffic, EV chargers and
 |---|---|---|
 | Drive | Search, alternative routes with traffic delay, turn card, ETA, voice, rerouting, traffic refresh every 4 min | Places API (New) Autocomplete, Routes API (`TRAFFIC_AWARE` + `TRAFFIC_ON_POLYLINE`) |
 | Traffic | Live traffic layer on a dark map | Maps JavaScript API (TrafficLayer) |
-| Chargers | Nearby chargers: max kW, connector types, live free/busy where Google has it | Places API (New) Nearby Search, `evChargeOptions` |
+| Chargers | All chargers in the visible map area, merged from 3 sources (duplicates within 60 m combined): max kW, connectors, operator, status — live free/busy where Google has it, "out of order" from OSM/OCM, otherwise "no live status" | Places API (New) Text Search (up to 60), OpenStreetMap Overpass (free), Open Charge Map (free key, optional) |
 | Saved | Starred and recent destinations (stored in the browser) | — |
 | YouTube | Opens youtube.com | — |
 | Games | Snake, Blocks, 2048, Highway racer, Georgia quiz (44 questions), Tic-tac-toe and Connect Four for 2 players. Locks while driving (GPS > 5 km/h) | — |

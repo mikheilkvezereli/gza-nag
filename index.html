@@ -114,6 +114,7 @@ button{cursor:pointer}
 .avail{font-size:13px;font-weight:500;border-radius:999px;padding:3px 9px;background:var(--panel2);color:var(--muted)}
 .avail.ok{background:rgba(34,197,94,.16);color:var(--ok)}
 .avail.no{background:rgba(239,68,68,.16);color:var(--jam)}
+.row .tx .avail{display:inline-block;margin-top:5px}
 
 /* right rail */
 #rail{position:absolute;top:18px;right:18px;display:flex;flex-direction:column;gap:12px;z-index:5}
@@ -238,6 +239,7 @@ button{cursor:pointer}
 
     <div id="chg" class="card" hidden>
       <div class="head"><h2 data-t="chargersNear">Chargers nearby</h2><button class="pill" id="chgRefresh" data-t="searchHere">Search here</button></div>
+      <div id="chgSrc" style="padding:0 20px 6px;color:var(--muted);font-size:13px"></div>
       <div class="list" id="chgList"></div>
     </div>
   </div>
@@ -285,6 +287,8 @@ button{cursor:pointer}
       <li>Credentials → API key → HTTP referrer: <code>mikheilkvezereli.github.io/*</code></li>
     </ol>
     <input id="keyIn" type="text" spellcheck="false" autocomplete="off" placeholder="AIza…">
+    <label for="ocmIn" style="color:var(--muted);font-size:15px" data-t="ocmLabel">Open Charge Map key</label>
+    <input id="ocmIn" type="text" spellcheck="false" autocomplete="off" placeholder="openchargemap.org → My Profile → My Apps" style="height:62px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:0 16px;font:500 16px ui-monospace,Menlo,monospace;user-select:text">
     <div class="btns"><button class="btn go" id="keySave" data-t="save">Save</button><a class="btn" href="#home" style="display:grid;place-items:center;text-decoration:none" data-t="back">Back</a></div>
   </div>
 </section>
@@ -323,7 +327,7 @@ const T = {
       inTraffic:"in traffic",delay:"min delay",noDelay:"no delays",fastest:"Fastest",via:"via",hr:"h",
       noLoc:"Location not available yet — route starts from the map center.",locDenied:"Location access denied. Allow it in browser settings.",
       routeFail:"Could not build a route.",searchFail:"Search failed. Check internet or API key.",rerouting:"Rerouting",
-      arrived:"You have arrived",started:"Route started",updated:"Traffic updated",chgNone:"No chargers found here.",chgFail:"Chargers could not load.",
+      arrived:"You have arrived",started:"Route started",updated:"Traffic updated",chgNone:"No chargers found here.",chgFail:"Chargers could not load.",noLive:"no live status",outOfOrder:"out of order",ocmLabel:"Open Charge Map key (optional, more chargers)",
       available:"free",busy:"busy",connectors:"connectors",keyBad:"Google rejected the API key. Check it and the enabled APIs.",
       in:"In",meters:"meters",now:"Now",gamesSub:"For when you're parked",engineSub:"V8 · V12 · Turbo · Spaceship"},
   ka:{georgia:"საქართველო",drive:"მგზავრობა",driveSub:"სად მივდივართ?",traffic:"საცობები",trafficSub:"ცოცხალი მოძრაობა",chargers:"დამტენები",chargersSub:"დამტენები ახლოს",
@@ -335,7 +339,7 @@ const T = {
       inTraffic:"საცობების გათვალისწინებით",delay:"წთ დაყოვნება",noDelay:"დაყოვნება არ არის",fastest:"ყველაზე სწრაფი",via:"გზით:",hr:"სთ",
       noLoc:"მდებარეობა ჯერ უცნობია — მარშრუტი რუკის ცენტრიდან აიგო.",locDenied:"მდებარეობაზე წვდომა უარყოფილია. დაუშვი ბრაუზერის პარამეტრებში.",
       routeFail:"მარშრუტი ვერ აიგო.",searchFail:"ძებნა ვერ მოხერხდა. შეამოწმე ინტერნეტი ან API გასაღები.",rerouting:"მარშრუტი ხელახლა იგება",
-      arrived:"მიხვედით",started:"მარშრუტი დაიწყო",updated:"საცობები განახლდა",chgNone:"აქ დამტენი ვერ მოიძებნა.",chgFail:"დამტენები ვერ ჩაიტვირთა.",
+      arrived:"მიხვედით",started:"მარშრუტი დაიწყო",updated:"საცობები განახლდა",chgNone:"აქ დამტენი ვერ მოიძებნა.",chgFail:"დამტენები ვერ ჩაიტვირთა.",noLive:"სტატუსი უცნობია",outOfOrder:"არ მუშაობს",ocmLabel:"Open Charge Map გასაღები (არასავალდებულო, მეტი დამტენი)",
       available:"თავისუფალი",busy:"დაკავებული",connectors:"შტეფსელი",keyBad:"Google-მა API გასაღები არ მიიღო. შეამოწმე გასაღები და ჩართული API-ები.",
       in:"",meters:"მეტრში",now:"ახლა",gamesSub:"როცა მანქანა დგას",engineSub:"V8 · V12 · ტურბო · სპეისშიპი"}
 };
@@ -405,7 +409,7 @@ function show(id){
 function route(){
   const h = (location.hash||"#home").slice(1);
   if(h==="saved"){ show("saved"); renderSaved(); return; }
-  if(h==="setup"){ show("setup"); $("keyIn").value = KEY; return; }
+  if(h==="setup"){ show("setup"); $("keyIn").value = KEY; $("ocmIn").value = store.get("ocmKey",""); return; }
   if(h==="games"){ show("gamesView"); startGeo(); if(window.Games) Games.show(); return; }
   if(h==="engine"){ show("engineView"); startGeo(); if(window.Engine) Engine.renderView(); return; }
   if(h==="drive"||h==="traffic"||h==="chargers"){
@@ -416,7 +420,7 @@ function route(){
 }
 window.addEventListener("hashchange", route);
 $("keyBtn").onclick = () => location.hash = "setup";
-$("keySave").onclick = () => { const v=$("keyIn").value.trim(); if(!v) return; KEY=v; store.set("key",v); location.hash="drive"; if(mapsLoading||mapsReady) location.reload(); };
+$("keySave").onclick = () => { const o=$("ocmIn").value.trim(); store.set("ocmKey",o); OCM_KEY=o; const v=$("keyIn").value.trim(); if(!v) return; KEY=v; store.set("key",v); location.hash="drive"; if(mapsLoading||mapsReady) location.reload(); };
 
 function mode(m){
   loadMaps().then(() => {
@@ -708,37 +712,105 @@ function beep(n){ if(!S.voice) return;
       o.frequency.value = i%2?660:880; o.connect(g); g.connect(actx.destination);
       g.gain.setValueAtTime(.0001,s); g.gain.exponentialRampToValueAtTime(.35,s+.02); g.gain.exponentialRampToValueAtTime(.0001,s+.24); o.start(s); o.stop(s+.25); } }catch(e){} }
 
-/* ============ EV chargers (Places API New) ============ */
+/* ============ EV chargers: Google + OpenStreetMap + Open Charge Map, merged ============ */
 const PLUG = {EV_CONNECTOR_TYPE_CCS_COMBO_2:"CCS2",EV_CONNECTOR_TYPE_CCS_COMBO_1:"CCS1",EV_CONNECTOR_TYPE_TYPE_2:"Type 2",EV_CONNECTOR_TYPE_CHADEMO:"CHAdeMO",
   EV_CONNECTOR_TYPE_TESLA:"Tesla",EV_CONNECTOR_TYPE_J1772:"J1772",EV_CONNECTOR_TYPE_GB_T:"GB/T",EV_CONNECTOR_TYPE_NACS:"NACS",EV_CONNECTOR_TYPE_UNSPECIFIED_WALL_OUTLET:"Socket",EV_CONNECTOR_TYPE_OTHER:"Other"};
-let chgBusy=false;
+const OSM_PLUG = {type2:"Type 2",type2_combo:"CCS2",chademo:"CHAdeMO",type1:"J1772",type1_combo:"CCS1",tesla_supercharger:"Tesla",gb_t:"GB/T",schuko:"Socket",type2_cable:"Type 2"};
+let OCM_KEY = store.get("ocmKey","");
+let chgBusy=false, chgAll=[];
+function normPlug(s){ s=String(s||"").toLowerCase();
+  if(/ccs.*2|combo.*2|type 2 combo|type2_combo/.test(s)) return "CCS2"; if(/ccs.*1|combo.*1/.test(s)) return "CCS1";
+  if(/chademo/.test(s)) return "CHAdeMO"; if(/gb\/?t|gbt/.test(s)) return "GB/T"; if(/tesla|nacs/.test(s)) return "Tesla";
+  if(/type ?2|mennekes/.test(s)) return "Type 2"; if(/type ?1|j1772/.test(s)) return "J1772"; if(/schuko|socket|outlet/.test(s)) return "Socket"; return s ? s.slice(0,12) : ""; }
+
+async function fromGoogle(c, b){
+  const ne=b.getNorthEast(), sw=b.getSouthWest(), out=[];
+  const body = {textQuery:"EV charging station", includedType:"electric_vehicle_charging_station", strictTypeFiltering:true, pageSize:20, languageCode:LANG,
+    locationRestriction:{rectangle:{low:{latitude:sw.lat(),longitude:sw.lng()},high:{latitude:ne.lat(),longitude:ne.lng()}}}};
+  let token=null;
+  for(let page=0; page<3; page++){   // up to 60 places
+    const j = await gpost("https://places.googleapis.com/v1/places:searchText", token ? {...body, pageToken:token} : body,
+      "places.id,places.displayName,places.formattedAddress,places.location,places.evChargeOptions,nextPageToken");
+    (j.places||[]).forEach(p => {
+      const ev=p.evChargeOptions||{}, agg=ev.connectorAggregation||[];
+      const hasAvail = agg.some(a=>a.availableCount!=null);
+      out.push({src:"G", placeId:p.id, name:(p.displayName&&p.displayName.text)||"EV", addr:p.formattedAddress||"", lat:p.location.latitude, lng:p.location.longitude,
+        kw:agg.reduce((m,a)=>Math.max(m,a.maxChargeRateKw||0),0), plugs:agg.map(a=>PLUG[a.type]||"?"), count:ev.connectorCount||0,
+        avail: hasAvail ? {free:agg.reduce((s,a)=>s+(a.availableCount||0),0), total:agg.reduce((s,a)=>s+(a.count||0),0), down:agg.reduce((s,a)=>s+(a.outOfServiceCount||0),0),
+          at:agg.map(a=>a.availabilityLastUpdateTime).filter(Boolean).sort().pop()} : null});
+    });
+    token = j.nextPageToken; if(!token) break;
+  }
+  return out;
+}
+async function fromOSM(b){
+  const bb = [b.getSouthWest().lat(), b.getSouthWest().lng(), b.getNorthEast().lat(), b.getNorthEast().lng()].map(n=>n.toFixed(5)).join(",");
+  const q = '[out:json][timeout:20];(node["amenity"="charging_station"]('+bb+');way["amenity"="charging_station"]('+bb+'););out center 400;';
+  const r = await fetch("https://overpass-api.de/api/interpreter", {method:"POST", body:"data="+encodeURIComponent(q)});
+  if(!r.ok) throw new Error("overpass "+r.status);
+  return ((await r.json()).elements||[]).map(e => { const t=e.tags||{}, lat=e.lat||(e.center&&e.center.lat), lng=e.lon||(e.center&&e.center.lon);
+    const sockets = Object.keys(t).filter(k=>/^socket:[a-z0-9_]+$/.test(k));
+    const kw = sockets.reduce((m,k)=>Math.max(m, parseFloat(t[k+":output"])||0), parseFloat(t["charging_station:output"]||t.output)||0);
+    return {src:"O", name:t.name||t.brand||t.operator||"EV", op:t.operator||t.brand||"", addr:[t["addr:street"],t["addr:housenumber"],t["addr:city"]].filter(Boolean).join(" "),
+      lat, lng, kw, plugs:sockets.map(k=>OSM_PLUG[k.slice(7)]||k.slice(7)), count:sockets.reduce((s,k)=>s+(parseInt(t[k])||1),0)||parseInt(t.capacity)||0,
+      down: t["disused:amenity"]==="charging_station" || t.operational_status==="closed" };
+  }).filter(p=>p.lat);
+}
+async function fromOCM(c, radiusKm){
+  if(!OCM_KEY) return [];
+  const u = "https://api.openchargemap.io/v3/poi/?output=json&compact=false&verbose=false&maxresults=300&distanceunit=KM&latitude="+c.lat+"&longitude="+c.lng+"&distance="+Math.ceil(radiusKm)+"&key="+encodeURIComponent(OCM_KEY);
+  const r = await fetch(u); if(!r.ok) throw new Error("ocm "+r.status);
+  return (await r.json()).map(p => { const a=p.AddressInfo||{}, cons=p.Connections||[];
+    return {src:"C", name:a.Title||"EV", op:(p.OperatorInfo&&p.OperatorInfo.Title)||"", addr:[a.AddressLine1,a.Town].filter(Boolean).join(", "), lat:a.Latitude, lng:a.Longitude,
+      kw:cons.reduce((m,x)=>Math.max(m,x.PowerKW||0),0), plugs:cons.map(x=>normPlug(x.ConnectionType&&x.ConnectionType.Title)),
+      count:cons.reduce((s,x)=>s+(x.Quantity||1),0)||p.NumberOfPoints||0,
+      down: p.StatusType ? p.StatusType.IsOperational===false : false, cost:p.UsageCost||"" };
+  });
+}
+// merge points closer than 60 m; Google's live availability wins, other fields fill gaps
+function mergeChargers(lists){
+  const out=[];
+  lists.flat().forEach(p => {
+    const m = out.find(o => dist(o,p) < 60);
+    if(!m){ out.push({...p, srcs:[p.src], plugs:[...new Set(p.plugs.filter(Boolean))]}); return; }
+    if(!m.srcs.includes(p.src)) m.srcs.push(p.src);
+    m.kw = Math.max(m.kw||0, p.kw||0); m.count = Math.max(m.count||0, p.count||0);
+    m.plugs = [...new Set([...m.plugs, ...p.plugs.filter(Boolean)])];
+    if(!m.op && p.op) m.op = p.op; if(!m.addr && p.addr) m.addr = p.addr; if(!m.cost && p.cost) m.cost = p.cost;
+    if(!m.avail && p.avail) m.avail = p.avail; if(!m.placeId && p.placeId){ m.placeId=p.placeId; m.name=p.name; }
+    if(p.down && !m.avail) m.down = true;
+  });
+  return out;
+}
+function status(p){
+  if(p.avail){ if(p.avail.free>0) return {k:"ok", t:p.avail.free+"/"+(p.avail.total||p.count||"?")+" "+t("available")};
+               if(p.avail.total && p.avail.down>=p.avail.total) return {k:"no", t:t("outOfOrder")};
+               return {k:"no", t:t("busy")}; }
+  if(p.down) return {k:"no", t:t("outOfOrder")};
+  return {k:"", t:t("noLive")};
+}
 async function loadChargers(quiet){
   if(!map || chgBusy) return; chgBusy=true;
-  const c = map.getCenter(), b = map.getBounds();
-  const radius = b ? Math.min(50000, Math.max(2000, dist({lat:c.lat(),lng:c.lng()}, {lat:b.getNorthEast().lat(),lng:b.getNorthEast().lng()}))) : 15000;
+  const c = {lat:map.getCenter().lat(), lng:map.getCenter().lng()}, b = map.getBounds();
+  if(!b){ chgBusy=false; return; }
+  const radiusKm = Math.min(80, Math.max(2, dist(c, {lat:b.getNorthEast().lat(), lng:b.getNorthEast().lng()})/1000));
   if(!quiet) $("chgList").innerHTML = '<div class="empty">…</div>';
-  try{
-    const j = await gpost("https://places.googleapis.com/v1/places:searchNearby", {
-      includedTypes:["electric_vehicle_charging_station"], maxResultCount:20, rankPreference:"DISTANCE", languageCode:LANG,
-      locationRestriction:{circle:{center:{latitude:c.lat(),longitude:c.lng()},radius}}
-    }, "places.id,places.displayName,places.formattedAddress,places.location,places.evChargeOptions");
-    const places = (j.places||[]).map(p => {
-      const ev=p.evChargeOptions||{}, agg=ev.connectorAggregation||[];
-      const kw = agg.reduce((m,a)=>Math.max(m,a.maxChargeRateKw||0),0);
-      const hasAvail = agg.some(a=>a.availableCount!=null), free = agg.reduce((s,a)=>s+(a.availableCount||0),0);
-      return {placeId:p.id, name:(p.displayName&&p.displayName.text)||"EV", addr:p.formattedAddress||"", lat:p.location.latitude, lng:p.location.longitude,
-        kw, plugs:[...new Set(agg.map(a=>PLUG[a.type]||"?"))].join(" · "), count:ev.connectorCount||0, hasAvail, free};
-    });
-    chgMarkers.forEach(m=>m.setMap(null)); chgMarkers=[];
-    places.forEach(p => {
-      const fast = p.kw>=50;
-      const m = new google.maps.Marker({map:S.showChg?map:null, position:p, title:p.name, zIndex:500,
-        label:{text:p.kw?String(Math.round(p.kw)):"⚡", color:"#fff", fontSize:"12px", fontWeight:"700"},
-        icon:{path:google.maps.SymbolPath.CIRCLE, scale:15, fillColor: p.hasAvail && p.free===0 ? "#ef4444" : fast ? "#16a34a" : "#0e7490", fillOpacity:1, strokeColor:"#fff", strokeWeight:2.5}});
-      m.addListener("click", () => pick(p)); chgMarkers.push(m);
-    });
-    renderChargers(places);
-  }catch(e){ if(!quiet) $("chgList").innerHTML='<div class="empty">'+esc(t("chgFail"))+'</div>'; }
+  const res = await Promise.allSettled([fromGoogle(c,b), fromOSM(b), fromOCM(c, radiusKm)]);
+  const lists = res.map(r => r.status==="fulfilled" ? r.value : []);
+  chgAll = mergeChargers(lists).filter(p => {   // keep to what is on screen
+    return p.lat<=b.getNorthEast().lat() && p.lat>=b.getSouthWest().lat() && p.lng<=b.getNorthEast().lng() && p.lng>=b.getSouthWest().lng(); });
+  chgMarkers.forEach(m=>m.setMap(null)); chgMarkers=[];
+  chgAll.forEach(p => {
+    const s = status(p);
+    const m = new google.maps.Marker({map:S.showChg?map:null, position:p, title:p.name, zIndex:500,
+      label:{text:p.kw?String(Math.round(p.kw)):"⚡", color:"#fff", fontSize:"12px", fontWeight:"700"},
+      icon:{path:google.maps.SymbolPath.CIRCLE, scale:15, fillColor: s.k==="ok" ? "#16a34a" : s.k==="no" ? "#ef4444" : (p.kw>=50 ? "#0e7490" : "#52525b"), fillOpacity:1, strokeColor:"#fff", strokeWeight:2.5}});
+    m.addListener("click", () => pick(p)); chgMarkers.push(m);
+  });
+  renderChargers(chgAll);
+  const n = res.map((r,i)=>r.status==="fulfilled" ? ["Google","OSM","OCM"][i]+" "+r.value.length : null).filter(Boolean).join(" · ");
+  $("chgSrc").textContent = n;
+  if(res.every(r=>r.status!=="fulfilled") && !quiet) $("chgList").innerHTML='<div class="empty">'+esc(t("chgFail"))+'</div>';
   chgBusy=false;
 }
 function renderChargers(list){
@@ -747,12 +819,12 @@ function renderChargers(list){
   const ref = S.pos || {lat:map.getCenter().lat(), lng:map.getCenter().lng()};
   list.sort((a,b)=>dist(ref,a)-dist(ref,b));
   box.innerHTML="";
-  list.forEach(p => {
-    const f=fmtDist(dist(ref,p)), b=document.createElement("button"); b.className="row";
-    const avail = p.hasAvail ? '<span class="avail '+(p.free>0?"ok":"no")+'">'+(p.free>0? p.free+" "+esc(t("available")) : esc(t("busy")))+'</span>' : "";
-    b.innerHTML = '<span class="dot" style="background:'+(p.kw>=50?"rgba(34,197,94,.16);color:var(--ok)":"var(--panel2)")+'"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></span>'+
-      '<span class="tx"><b>'+esc(p.name)+'</b><small>'+esc([p.plugs, p.count? p.count+" "+t("connectors"):""].filter(Boolean).join(" · ") || p.addr)+'</small></span>'+
-      '<span class="rt">'+(p.kw?'<span class="kw">'+Math.round(p.kw)+' kW</span><br>':'')+f.v+' '+f.u+'<br>'+avail+'</span>';
+  list.slice(0,120).forEach(p => {
+    const f=fmtDist(dist(ref,p)), s=status(p), b=document.createElement("button"); b.className="row";
+    const info = [p.op && p.op!==p.name ? p.op : "", p.plugs.join(" · "), p.count ? p.count+" "+t("connectors") : ""].filter(Boolean).join(" · ") || p.addr;
+    b.innerHTML = '<span class="dot" style="'+(s.k==="ok"?"background:rgba(34,197,94,.16);color:var(--ok)":s.k==="no"?"background:rgba(239,68,68,.16);color:var(--jam)":"")+'"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></span>'+
+      '<span class="tx"><b>'+esc(p.name)+'</b><small>'+esc(info)+'</small><span class="avail '+s.k+'">'+esc(s.t)+'</span></span>'+
+      '<span class="rt">'+(p.kw?'<span class="kw">'+Math.round(p.kw)+' kW</span><br>':'')+f.v+' '+f.u+'</span>';
     b.onclick = () => pick(p); box.appendChild(b);
   });
 }
