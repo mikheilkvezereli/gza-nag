@@ -167,7 +167,9 @@ button{cursor:pointer}
 #radar b{font:700 38px/1 var(--num);display:block}
 #radar span{font-size:15px}
 #speed.over{background:#b91c1c}
-#camSheet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;width:min(560px,calc(100% - 32px));padding:24px;display:flex;flex-direction:column;gap:14px}
+#crosshair{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;z-index:6;pointer-events:none;border:4px solid #ef4444;border-radius:50%;box-shadow:0 0 0 3px #fff}
+#crosshair::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#ef4444}
+#camSheet{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:8;width:min(560px,calc(100% - 32px));padding:24px;display:flex;flex-direction:column;gap:14px}
 #camSheet h2{margin:0;font-size:24px}
 #camSheet p{margin:0;color:var(--muted)}
 .limGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
@@ -254,9 +256,10 @@ button{cursor:pointer}
   </div>
 
   <div id="radar" class="card" hidden role="alert"><div class="lim" id="radarLim">!</div><div><b id="radarDist"></b><span data-t="camAhead">Speed camera ahead</span></div></div>
+  <div id="crosshair" hidden aria-hidden="true"></div>
   <div id="camSheet" class="card" hidden>
     <h2 data-t="addCam">Add speed camera</h2>
-    <p data-t="addCamHint">Added at your location and driving direction. Everyone using the app will see it.</p>
+    <p id="camHint"></p>
     <div class="limGrid" id="limGrid"></div>
     <button class="btn" id="camCancel" data-t="cancel">Cancel</button>
   </div>
@@ -353,7 +356,7 @@ const T = {
       routeFail:"Could not build a route.",searchFail:"Search failed. Check internet or API key.",rerouting:"Rerouting",
       arrived:"You have arrived",started:"Route started",updated:"Traffic updated",chgNone:"No chargers found here.",chgFail:"Chargers could not load.",noLive:"no live status",settings:"Settings",voiceTitle:"Georgian voice (Azure)",azHelp:"portal.azure.com → Create resource → Speech → Pricing tier Free F0. Copy KEY 1 and the Location/Region (e.g. westeurope).",
       camsTitle:"Speed cameras (Firebase)",fbHelp:"console.firebase.google.com → new project → Firestore Database → Create. Paste the Project ID and the Web API key (Project settings → General). Security rules are in the README.",
-      test:"Test",camAhead:"Speed camera ahead",addCam:"Add speed camera",addCamHint:"Added at your location and driving direction. Everyone using the app will see it.",cancel:"Cancel",
+      test:"Test",camsLoaded:"Cameras",shared:"shared",noFb:"Firebase not set",addCamHintMap:"Move the map so the red circle is on the camera, then pick its speed limit.",camAhead:"Speed camera ahead",addCam:"Add speed camera",addCamHint:"Added at your location and driving direction. Everyone using the app will see it.",cancel:"Cancel",
       fbNeeded:"Shared cameras need Firebase — add it in Settings.",camFail:"Could not save the camera.",camAdded:"Camera added. Thank you!",saved2:"Saved",
       wStorm:"Thunderstorm",wSnow:"Snow",wIce:"Ice risk",wHeavyRain:"Heavy rain",wFog:"Fog",atArrival:"At arrival",edit:"Edit",done:"Done",addLink:"Add a link",linkName:"Name",add:"Add",voiceFail:"Azure voice failed: ",outOfOrder:"out of order",ocmLabel:"Open Charge Map key (optional, more chargers)",
       available:"free",busy:"busy",connectors:"connectors",keyBad:"Google rejected the API key. Check it and the enabled APIs.",
@@ -369,7 +372,7 @@ const T = {
       routeFail:"მარშრუტი ვერ აიგო.",searchFail:"ძებნა ვერ მოხერხდა. შეამოწმე ინტერნეტი ან API გასაღები.",rerouting:"მარშრუტი ხელახლა იგება",
       arrived:"მიხვედით",started:"მარშრუტი დაიწყო",updated:"საცობები განახლდა",chgNone:"აქ დამტენი ვერ მოიძებნა.",chgFail:"დამტენები ვერ ჩაიტვირთა.",noLive:"სტატუსი უცნობია",settings:"პარამეტრები",voiceTitle:"ქართული ხმა (Azure)",azHelp:"portal.azure.com → Create resource → Speech → Pricing tier: Free F0. დააკოპირე KEY 1 და Location/Region (მაგ. westeurope).",
       camsTitle:"რადარები (Firebase)",fbHelp:"console.firebase.google.com → ახალი პროექტი → Firestore Database → Create. ჩასვი Project ID და Web API key (Project settings → General). წესები README-შია.",
-      test:"მოსმენა",camAhead:"წინ სიჩქარის კამერაა",addCam:"რადარის დამატება",addCamHint:"დაემატება შენს ადგილას და მოძრაობის მიმართულებით. ყველა მომხმარებელი დაინახავს.",cancel:"გაუქმება",
+      test:"მოსმენა",camsLoaded:"რადარები",shared:"საერთო",noFb:"Firebase არ არის მითითებული",addCamHintMap:"გადაწიე რუკა ისე, რომ წითელი წრე კამერაზე იყოს, მერე აირჩიე ლიმიტი.",camAhead:"წინ სიჩქარის კამერაა",addCam:"რადარის დამატება",addCamHint:"დაემატება შენს ადგილას და მოძრაობის მიმართულებით. ყველა მომხმარებელი დაინახავს.",cancel:"გაუქმება",
       fbNeeded:"საერთო რადარებისთვის Firebase საჭიროა — დაამატე პარამეტრებში.",camFail:"რადარი ვერ შეინახა.",camAdded:"რადარი დაემატა. მადლობა!",saved2:"შენახულია",
       wStorm:"ჭექა-ქუხილი",wSnow:"თოვლი",wIce:"მოყინვის საფრთხე",wHeavyRain:"ძლიერი წვიმა",wFog:"ნისლი",atArrival:"ჩასვლისას",edit:"რედაქტირება",done:"მზადაა",addLink:"ბმულის დამატება",linkName:"სახელი",add:"დამატება",voiceFail:"Azure ხმა ვერ ჩაირთო: ",outOfOrder:"არ მუშაობს",ocmLabel:"Open Charge Map გასაღები (არასავალდებულო, მეტი დამტენი)",
       available:"თავისუფალი",busy:"დაკავებული",connectors:"შტეფსელი",keyBad:"Google-მა API გასაღები არ მიიღო. შეამოწმე გასაღები და ჩართული API-ები.",
@@ -783,7 +786,7 @@ async function fromGoogle(c, b){
 async function fromOSM(b){
   const bb = [b.getSouthWest().lat(), b.getSouthWest().lng(), b.getNorthEast().lat(), b.getNorthEast().lng()].map(n=>n.toFixed(5)).join(",");
   const q = '[out:json][timeout:20];(node["amenity"="charging_station"]('+bb+');way["amenity"="charging_station"]('+bb+'););out center 400;';
-  const r = await fetch("https://overpass-api.de/api/interpreter", {method:"POST", body:"data="+encodeURIComponent(q)});
+  const r = await fetch("https://overpass-api.de/api/interpreter", {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"data="+encodeURIComponent(q)});
   if(!r.ok) throw new Error("overpass "+r.status);
   return ((await r.json()).elements||[]).map(e => { const t=e.tags||{}, lat=e.lat||(e.center&&e.center.lat), lng=e.lon||(e.center&&e.center.lon);
     const sockets = Object.keys(t).filter(k=>/^socket:[a-z0-9_]+$/.test(k));
@@ -1012,11 +1015,12 @@ let cams=[], camMarkers=[], camOn=store.get("camOn", true); const camAlerted=new
 const angDiff = (a,b) => Math.abs(((a-b+540)%360)-180);
 const fsUrl = () => "https://firestore.googleapis.com/v1/projects/"+encodeURIComponent(FB.project)+"/databases/(default)/documents/cameras";
 async function camsOSM(){
-  const c = store.get("osmCams", null); if(c && Date.now()-c.t < 864e5) return c.d;
+  const c = store.get("osmCams", null); if(c && c.d && c.d.length && Date.now()-c.t < 864e5) return c.d;
   const bb="41.0,39.9,43.7,46.8", q='[out:json][timeout:25];(node["highway"="speed_camera"]('+bb+');node["enforcement"="maxspeed"]('+bb+'););out;';
-  const r = await fetch("https://overpass-api.de/api/interpreter", {method:"POST", body:"data="+encodeURIComponent(q)});
+  const r = await fetch("https://overpass-api.de/api/interpreter", {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"data="+encodeURIComponent(q)});
+  if(!r.ok) throw new Error("OSM "+r.status);
   const d = ((await r.json()).elements||[]).filter(e=>e.lat).map(e=>{ const tg=e.tags||{}; return {id:"o"+e.id, lat:e.lat, lng:e.lon, lim:parseInt(tg.maxspeed)||null, dir:parseFloat(tg.direction), src:"osm"}; });
-  store.set("osmCams", {t:Date.now(), d}); return d;
+  if(d.length) store.set("osmCams", {t:Date.now(), d}); return d;
 }
 async function camsFB(){
   if(!FB.project || !FB.key) return [];
@@ -1030,8 +1034,12 @@ async function camsFB(){
   }
   return out;
 }
-async function loadCams(){
+let camInfo = "";
+async function loadCams(report){
   const r = await Promise.allSettled([camsOSM(), camsFB()]);
+  const part = (x,name) => name+" "+(x.status==="fulfilled" ? x.value.length : "✕");
+  camInfo = t("camsLoaded")+": "+part(r[0],"OSM")+" · "+part(r[1], t("shared"))+(FB.project ? "" : " ("+t("noFb")+")");
+  if(report) toast(camInfo, 5000);
   const all = r.flatMap(x => x.status==="fulfilled" ? x.value : []).filter(c => !isNaN(c.lat) && !isNaN(c.lng));
   cams = all.filter((c,i) => !all.slice(0,i).some(o => dist(o,c) < 25));
   drawCams();
@@ -1063,7 +1071,9 @@ function checkCams(){
 async function addCam(lim){
   $("camSheet").hidden = true;
   if(!FB.project || !FB.key){ toast(t("fbNeeded"), 5000); return; }
-  const p = S.pos || {lat:map.getCenter().lat(), lng:map.getCenter().lng()};
+  const moving = S.speed > 8 && S.pos;
+  const p = moving ? S.pos : {lat:map.getCenter().lat(), lng:map.getCenter().lng()};
+  $("crosshair").hidden = true;
   const fields = {lat:{doubleValue:p.lat}, lng:{doubleValue:p.lng}, lim:{integerValue:String(lim)}, created:{timestampValue:new Date().toISOString()}};
   if(S.speed > 8) fields.dir = {doubleValue:Math.round(S.heading)};
   try{
@@ -1074,9 +1084,10 @@ async function addCam(lim){
 }
 $("limGrid").innerHTML = [30,40,50,60,70,80,90,100,110,120].map(v=>'<button data-lim="'+v+'">'+v+'</button>').join("");
 $("limGrid").querySelectorAll("[data-lim]").forEach(b => b.onclick = () => addCam(+b.dataset.lim));
-$("bCamAdd").onclick = () => { $("camSheet").hidden = false; };
-$("camCancel").onclick = () => { $("camSheet").hidden = true; };
-$("bCam").onclick = () => { camOn = !camOn; store.set("camOn", camOn); drawCams(); checkCams(); };
+$("bCamAdd").onclick = () => { const moving = S.speed > 8 && S.pos;
+  $("camHint").textContent = moving ? t("addCamHint") : t("addCamHintMap"); $("crosshair").hidden = moving; if(!moving) setFollow(false); $("camSheet").hidden = false; };
+$("camCancel").onclick = () => { $("camSheet").hidden = true; $("crosshair").hidden = true; };
+$("bCam").onclick = () => { camOn = !camOn; store.set("camOn", camOn); drawCams(); checkCams(); if(camOn) loadCams(true); };
 
 /* ============ settings ============ */
 function fillSettings(){
