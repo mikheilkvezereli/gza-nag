@@ -1,51 +1,41 @@
-# გზა — ნავიგაცია Tesla-ს ბრაუზერისთვის (პროტოტიპი)
+# Georgia Drive
 
-ერთი ფაილი: `index.html`. სერვერი და ბაზა არ სჭირდება — რუკა, მარშრუტი და მონაცემები უფასო ღია სერვისებიდან მოდის.
+Navigation home screen for the Tesla browser. Map, live traffic, EV chargers and YouTube on one screen. Georgian and English.
 
-## რა აქვს
-- რუკა (OpenStreetMap / CARTO), დღის და ღამის რეჟიმი (19:00–07:00 ავტომატურად ღამე)
-- ძებნა ქართულად, საქართველოს ფარგლებში (Nominatim), ბოლო 6 დანიშნულება ახსოვს
-- მარშრუტი (OSRM), ქართული მითითებები: მოხვევა, წრე, განშტოება, გასასვლელი
-- ხმა 500 მ / 200 მ / „ახლა" ზღვრებზე, გადახვევისას მარშრუტის თავიდან აგება
-- ჩასვლის დრო, დარჩენილი წუთი/კმ, ბატარეა ჩასვლისას (ბატარეის % და სვლის მარაგი „მეტი"-ში იწერება)
-- დამტენები რუკაზე და მარშრუტის გასწვრივ, „აქ წასვლა" ღილაკით
-- სიჩქარის კამერები: ბარათი, ლიმიტი და ხმოვანი გაფრთხილება 500 მ-დან
-- სიმულაცია: სახლიდან ტესტისთვის მანქანა მარშრუტს თვითონ მიჰყვება
-- ტელეფონიდან ბმული: `https://შენი-საიტი/?to=41.7009,44.7980&name=ფილარმონია` პირდაპირ ხსნის მარშრუტს
+**Site:** https://mikheilkvezereli.github.io/gza-nag/
+**In Tesla (full screen):** https://www.youtube.com/redirect?q=https://mikheilkvezereli.github.io/gza-nag/
 
-## როგორ გავუშვა (10 წუთი)
-**ვარიანტი A — Netlify Drop:** გახსენი app.netlify.com/drop, ჩააგდე `gza` საქაღალდე. მიიღებ `https://xxxx.netlify.app` მისამართს.
+## Features
+| Tile | What it does | Google service |
+|---|---|---|
+| Drive | Search, alternative routes with traffic delay, turn card, ETA, voice, rerouting, traffic refresh every 4 min | Places API (New) Autocomplete, Routes API (`TRAFFIC_AWARE` + `TRAFFIC_ON_POLYLINE`) |
+| Traffic | Live traffic layer on a dark map | Maps JavaScript API (TrafficLayer) |
+| Chargers | Nearby chargers: max kW, connector types, live free/busy where Google has it | Places API (New) Nearby Search, `evChargeOptions` |
+| Saved | Starred and recent destinations (stored in the browser) | — |
+| YouTube | Opens youtube.com | — |
+| Games, Engine sound | Coming soon | — |
 
-**ვარიანტი B — GitHub Pages:** ახალი რეპოზიტორია → ატვირთე `index.html` → Settings → Pages → Branch: main. მისამართი: `https://<user>.github.io/<repo>/`.
+## Setup (one time)
+1. Go to https://console.cloud.google.com, create a project and attach billing.
+2. Under **APIs & Services → Library**, enable **Maps JavaScript API**, **Routes API** and **Places API (New)**.
+3. Under **Credentials → Create credentials → API key**:
+   - Application restriction: **Websites**, add `https://mikheilkvezereli.github.io/*`.
+   - API restriction: only the three APIs above.
+4. Under **Billing → Budgets & alerts**, set a monthly budget (for example $20) with alerts.
+5. Add the key in one of two ways:
+   - Open the site, tap the 🔑 button and paste it. It is stored only in that browser.
+   - Or put it in `DEFAULT_KEY` at the top of the script in `index.html`. This is safe only with the referrer restriction from step 3.
 
-HTTPS აუცილებელია — მის გარეშე ბრაუზერი GPS-ს არ გასცემს. შემდეგ შეგიძლია შენი დომენი მიაბა (მაგ. `gza.ge`).
+## Testing at home
+Add `?sim=1` to the URL. The car follows the route by itself at 50 km/h.
+A link from a phone, `?to=41.7009,44.7980&name=Philharmonic`, opens the route directly.
 
-## Tesla-ში
-1. ბრაუზერში აკრიფე მისამართი, დაუშვი მდებარეობა.
-2. **სრული ეკრანი:** გახსენი `https://www.youtube.com/redirect?q=https://შენი-საიტი/` და დააჭირე „Go to site". Tesla ასე გვერდს მთელ ეკრანზე ხსნის.
-3. მოძრაობისას ბრაუზერი ზოგ firmware ვერსიაზე იბლოკება — ეს Tesla-ს შეზღუდვაა.
+## Cost (approximate; check current Google pricing)
+- Map load: 10,000 free per month.
+- Traffic-aware route: Pro or Enterprise SKU. About 1,000–5,000 free per month, then about $10–15 per 1,000.
+- Charger search with `evChargeOptions`: Enterprise SKU. About 1,000 free per month.
+- One trip uses about 1 route request, plus 1 every 4 minutes for traffic refresh, plus reroutes.
 
-## ქართული ხმა
-Tesla-ს ბრაუზერში ქართული TTS ხმა, სავარაუდოდ, არ არის. ამიტომ:
-- თუ ხმა არ არის, მოხვევამდე ხმოვანი სიგნალი ისმის (1, 2 ან 3 „ბიპი").
-- სრული ქართული ხმისთვის შექმენი `audio/` საქაღალდე mp3 ფრაზებით და `audio/manifest.json`:
-  ```json
-  { "keys": ["start","d500","d200","now","arrive","reroute","radar",
-             "turn_left","turn_right","straight","round1","round2","round3", "..."] }
-  ```
-  აპი ფრაზას ჯერ ფაილიდან უკრავს, თუ კი — ბრაუზერის ხმას იყენებს.
-  გასაღებების სრული სია `index.html`-ის `instr()` ფუნქციაშია (`k:` მნიშვნელობები) და `lim30`…`lim110` ლიმიტებისთვის.
-  ფრაზების ჩაწერა შეიძლება შენივე ხმით ან Google/Azure-ის ქართული TTS-ით ერთჯერადად.
-
-## შეზღუდვები, რაც უნდა იცოდე
-- **საცობები არ არის** — OSRM მარშრუტს საცობების გარეშე ითვლის. ამისთვის ფასიანი API სჭირდება (Google Routes, HERE, TomTom, Mapbox).
-- **კამერები OSM-იდან** — საქართველოში ბაზა არასრულია. Spido-ს დონისთვის საკუთარი კამერების ბაზაა საჭირო (შსს-ს/მომხმარებლების მონაცემით).
-- **უფასო სერვერები** (router.project-osrm.org, nominatim, overpass) პირადი ტესტისთვისაა. ბევრი მომხმარებლისთვის საკუთარი OSRM/Nominatim სერვერი ან ფასიანი API გჭირდება — სხვა შემთხვევაში დაგბლოკავენ.
-- ბატარეა მანქანიდან არ იკითხება — ხელით იწერება. რეალური მონაცემისთვის Tesla Fleet API (OAuth + სერვერი) სჭირდება.
-
-## შემდეგი ნაბიჯები პროდუქტისთვის
-1. ქართული ხმოვანი ფრაზები (`audio/`)
-2. საკუთარი backend: ანგარიში, ტელეფონიდან მანქანაში გაგზავნა (QR დაწყვილება + WebSocket)
-3. საცობები — ფასიანი routing API
-4. საკუთარი კამერების ბაზა
-5. Tesla Fleet API — ბატარეა და სიჩქარე პირდაპირ მანქანიდან
+## Notes
+- Google Maps Platform terms restrict real-time turn-by-turn navigation built on the web APIs. Read the terms before a commercial launch.
+- Tesla's browser has no Georgian TTS voice, so Georgian mode plays beeps. English mode speaks if the car has an English voice.

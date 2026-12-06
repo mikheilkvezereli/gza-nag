@@ -3,658 +3,774 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>გზა · ნავიგაცია</title>
+<meta name="theme-color" content="#08080A">
+<title>Georgia Drive</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;800&family=Barlow+Semi+Condensed:wght@500;700&display=swap">
-<link rel="stylesheet" id="lfcss" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" onerror="this.onerror=function(){this.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'};this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;700&family=Barlow+Semi+Condensed:wght@400;500;700&display=swap">
 <style>
-/* Layout: full-bleed map; left column = search + maneuver; right rail = controls; bottom = trip bar. Built for a 15" landscape touch screen. */
+/* Layout: home = clock header + tile grid; map views = full-bleed Google map, left panel (search / route / nav / chargers), right rail of round controls. Sized for Tesla's ~1920px landscape touch screen. */
 :root{
-  --bg:#eef1f3; --panel:#ffffff; --ink:#14181c; --muted:#5d6872; --line:#d9dee2;
-  --accent:#0a7cff; --route:#0a7cff; --go:#16a34a; --warn:#e11d2e; --amber:#f59e0b;
-  --font:"Noto Sans Georgian",system-ui,sans-serif;
+  --bg:#08080A; --panel:#141418; --panel2:#1c1c22; --line:#2a2a33;
+  --ink:#f2f2f5; --muted:#8c8c99; --accent:#3E6AE1; --accent-ink:#fff;
+  --ok:#22c55e; --slow:#f59e0b; --jam:#ef4444;
+  --font:"Noto Sans Georgian",system-ui,-apple-system,"Segoe UI",sans-serif;
   --num:"Barlow Semi Condensed","Noto Sans Georgian",system-ui,sans-serif;
-  --r:18px; --shadow:0 6px 24px rgba(10,20,30,.16);
-  color-scheme:light;
-}
-:root[data-night="1"]{
-  --bg:#0d1114; --panel:#171c21; --ink:#eef2f5; --muted:#93a0ab; --line:#2a3239;
-  --accent:#3b9bff; --route:#3b9bff; color-scheme:dark;
+  --r:20px; color-scheme:dark;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+a{color:inherit;text-decoration:none}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-button{font:inherit;color:inherit}
-#map{position:absolute;inset:0;background:var(--bg)}
-.leaflet-control-attribution{font-size:10px}
-.panel{background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow)}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.view{position:absolute;inset:0}
 
-/* left column */
-#left{position:absolute;top:16px;left:16px;width:min(440px,calc(100% - 120px));display:flex;flex-direction:column;gap:12px;z-index:500}
-#searchWrap{position:relative}
-#q{width:100%;height:68px;border:0;border-radius:var(--r);background:var(--panel);color:var(--ink);box-shadow:var(--shadow);font:600 22px var(--font);padding:0 64px 0 22px;outline:none}
+/* ---------- home ---------- */
+#home{display:flex;flex-direction:column;padding:28px max(28px,env(safe-area-inset-right)) 28px max(28px,env(safe-area-inset-left));gap:28px;overflow:auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.clock{font:500 44px/1 var(--num);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.clock span{color:var(--muted);font:400 22px var(--font);margin-left:10px}
+.topRight{display:flex;gap:10px;align-items:center}
+.seg{display:flex;background:var(--panel);border-radius:999px;padding:4px}
+.seg button{border:0;background:transparent;border-radius:999px;height:44px;min-width:64px;padding:0 16px;font-weight:500;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.pill{border:0;background:var(--panel);border-radius:999px;height:52px;padding:0 20px;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:15px}
+.pill svg{width:20px;height:20px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;flex:1;align-content:start}
+.tile{position:relative;border:0;background:var(--panel);border-radius:26px;min-height:200px;padding:26px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:20px;text-decoration:none;color:var(--ink);transition:transform .12s ease,background .12s}
+.tile:active{transform:scale(.98)}
+.tile:hover{background:var(--panel2)}
+.tile .ic{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;background:var(--c,#333)}
+.tile .ic svg{width:34px;height:34px;color:#fff}
+.tile b{display:block;font-size:28px;font-weight:700}
+.tile small{display:block;color:var(--muted);font-size:17px;margin-top:4px}
+.tile.big{grid-column:span 2;grid-row:span 2;min-height:418px;background:linear-gradient(160deg,#1d2a4d 0%,var(--panel) 60%)}
+.tile.big b{font-size:40px}
+.tile.big .ic{width:84px;height:84px;border-radius:24px}
+.tile.big .ic svg{width:46px;height:46px}
+.tile.soon{opacity:.45;cursor:default}
+.tile .tag{position:absolute;top:22px;right:22px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+@media (max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile.big{min-height:260px}.clock{font-size:34px}}
+
+/* ---------- map views ---------- */
+#map{position:absolute;inset:0;background:#111}
+#left{position:absolute;top:18px;left:18px;bottom:18px;width:min(460px,calc(100% - 120px));display:flex;flex-direction:column;gap:12px;z-index:5;pointer-events:none}
+#left > *{pointer-events:auto}
+.card{background:rgba(20,20,24,.96);border-radius:var(--r);box-shadow:0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(8px)}
+.searchRow{display:flex;gap:10px}
+.iconBtn{flex:none;width:68px;height:68px;border:0;border-radius:var(--r);background:rgba(20,20,24,.96);box-shadow:0 10px 30px rgba(0,0,0,.45);display:grid;place-items:center}
+.iconBtn svg{width:28px;height:28px}
+#qWrap{position:relative;flex:1}
+#q{width:100%;height:68px;border:0;border-radius:var(--r);background:rgba(20,20,24,.96);box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:21px;font-weight:500;padding:0 60px 0 22px;outline:none;user-select:text}
 #q::placeholder{color:var(--muted);font-weight:400}
-#q:focus{box-shadow:var(--shadow),0 0 0 3px var(--accent)}
-#qClear{position:absolute;right:8px;top:8px;width:52px;height:52px;border:0;border-radius:14px;background:transparent;font-size:28px;color:var(--muted);cursor:pointer}
-#results{max-height:52vh;overflow:auto;padding:6px}
-.res{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:0;background:transparent;padding:14px;border-radius:12px;cursor:pointer;min-height:68px}
-.res:hover,.res:focus-visible{background:color-mix(in srgb,var(--accent) 10%,transparent);outline:none}
-.res b{display:block;font-size:19px;font-weight:600}
-.res small{display:block;color:var(--muted);font-size:14px;margin-top:2px;line-height:1.35}
-.res .pin{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-size:18px}
-.res .km{margin-left:auto;font:600 17px var(--num);color:var(--muted);flex:none}
-.sectionLabel{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:10px 14px 2px}
+#q:focus{box-shadow:0 0 0 3px var(--accent)}
+#qClear{position:absolute;right:8px;top:8px;width:52px;height:52px;border:0;background:transparent;color:var(--muted);font-size:28px}
+.list{overflow:auto;padding:6px;min-height:0}
+.label{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:12px 14px 4px}
+.row{display:flex;gap:14px;align-items:center;width:100%;border:0;background:transparent;text-align:left;border-radius:14px;padding:14px;min-height:70px}
+.row:hover{background:var(--panel2)}
+.row .dot{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--panel2);color:var(--muted)}
+.row .dot svg{width:20px;height:20px}
+.row .tx{min-width:0;flex:1}
+.row b{display:block;font-size:18px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{display:block;color:var(--muted);font-size:14px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .rt{flex:none;font:500 18px var(--num);color:var(--muted);text-align:right}
+.empty{padding:22px;color:var(--muted);font-size:16px;line-height:1.5}
 
 /* route preview */
-#preview{padding:20px;display:flex;flex-direction:column;gap:14px}
-#preview h2{margin:0;font-size:22px;line-height:1.3;text-wrap:balance}
-#preview .meta{display:flex;gap:22px;font:700 30px var(--num);font-variant-numeric:tabular-nums}
-#preview .meta span small{display:block;font:400 13px var(--font);color:var(--muted)}
-.row{display:flex;gap:10px}
-.btn{height:64px;border:0;border-radius:14px;padding:0 22px;font-size:20px;font-weight:600;cursor:pointer;background:color-mix(in srgb,var(--ink) 8%,transparent)}
-.btn.go{background:var(--go);color:#fff;flex:1}
-.btn.stop{background:var(--warn);color:#fff}
-.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#preview{padding:20px;display:flex;flex-direction:column;gap:14px;overflow:auto;min-height:0}
+#preview h2{margin:0;font-size:24px;line-height:1.25;text-wrap:balance}
+#pvAddr{color:var(--muted);font-size:15px;margin-top:-8px}
+.alts{display:flex;flex-direction:column;gap:8px}
+.alt{border:2px solid var(--line);background:transparent;border-radius:16px;padding:14px 16px;text-align:left;display:flex;align-items:center;gap:16px}
+.alt[aria-pressed="true"]{border-color:var(--accent);background:rgba(62,106,225,.12)}
+.alt .t{font:700 32px/1 var(--num);font-variant-numeric:tabular-nums}
+.alt .t small{font:400 15px var(--font);color:var(--muted);margin-left:4px}
+.alt .d{color:var(--muted);font-size:15px;line-height:1.35;min-width:0}
+.alt .d .delay{display:inline-block;margin-top:2px;font-weight:500}
+.btns{display:flex;gap:10px}
+.btn{height:66px;border:0;border-radius:16px;padding:0 22px;font-size:20px;font-weight:700;background:var(--panel2)}
+.btn.go{flex:1;background:var(--accent);color:var(--accent-ink)}
+.btn.end{background:var(--jam);color:#fff}
+.btn.star[aria-pressed="true"]{color:#facc15}
 
-/* maneuver */
-#man{display:flex;flex-direction:column;overflow:hidden}
-#manMain{display:flex;gap:18px;align-items:center;padding:18px 20px;background:var(--accent);color:#fff}
-#manIcon{width:92px;height:92px;flex:none}
-#manDist{font:700 54px/1 var(--num);font-variant-numeric:tabular-nums}
-#manDist small{font-size:28px;margin-left:4px}
-#manText{font-size:21px;font-weight:600;line-height:1.3;margin-top:6px;text-wrap:balance}
-#manStreet{font-size:16px;opacity:.85;margin-top:2px}
-#manNext{display:flex;align-items:center;gap:12px;padding:12px 20px;font-size:16px;color:var(--muted)}
-#manNext svg{width:30px;height:30px;flex:none;color:var(--ink)}
+/* turn card */
+#nav{overflow:hidden}
+#navMain{display:flex;gap:18px;align-items:center;padding:20px;background:var(--accent)}
+#navIcon{width:88px;height:88px;flex:none;color:#fff}
+#navDist{font:700 56px/1 var(--num);font-variant-numeric:tabular-nums;color:#fff}
+#navDist small{font-size:28px;margin-left:4px}
+#navText{font-size:20px;font-weight:500;line-height:1.3;margin-top:6px;color:#fff;text-wrap:balance}
+#navNext{padding:12px 20px;color:var(--muted);font-size:15px;display:flex;gap:10px;align-items:center}
+#navNext svg{width:26px;height:26px;color:var(--ink);flex:none}
+
+/* charger list */
+#chg{display:flex;flex-direction:column;min-height:0}
+#chg .head{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 6px}
+#chg h2{margin:0;font-size:22px}
+.kw{font:700 20px var(--num);color:var(--ink)}
+.avail{font-size:13px;font-weight:500;border-radius:999px;padding:3px 9px;background:var(--panel2);color:var(--muted)}
+.avail.ok{background:rgba(34,197,94,.16);color:var(--ok)}
+.avail.no{background:rgba(239,68,68,.16);color:var(--jam)}
 
 /* right rail */
-#rail{position:absolute;top:16px;right:16px;display:flex;flex-direction:column;gap:10px;z-index:500}
-.rb{width:76px;height:76px;border:0;border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);cursor:pointer;display:grid;place-items:center;gap:2px;padding:8px 4px}
+#rail{position:absolute;top:18px;right:18px;display:flex;flex-direction:column;gap:12px;z-index:5}
+.rb{width:76px;height:76px;border:0;border-radius:50%;background:rgba(20,20,24,.96);box-shadow:0 10px 30px rgba(0,0,0,.45);display:grid;place-items:center;color:var(--ink)}
 .rb svg{width:30px;height:30px}
-.rb span{font-size:11px;line-height:1.1;color:var(--muted)}
-.rb[aria-pressed="true"]{background:var(--accent);color:#fff}
-.rb[aria-pressed="true"] span{color:#fff}
-.rb:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.rb[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 
-/* speed */
-#speedBox{position:absolute;left:16px;bottom:16px;z-index:500;display:flex;gap:10px;align-items:flex-end}
-#speed{width:120px;height:120px;border-radius:50%;display:grid;place-content:center;text-align:center}
-#speed b{font:700 52px/1 var(--num);font-variant-numeric:tabular-nums}
-#speed small{font-size:13px;color:var(--muted)}
-#limit{width:84px;height:84px;border-radius:50%;background:#fff;border:9px solid var(--warn);display:grid;place-items:center;font:700 34px var(--num);color:#111;box-shadow:var(--shadow)}
-#speed.over b{color:var(--warn)}
-
-/* trip bar */
-#trip{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;z-index:500;display:flex;align-items:center;gap:6px;padding:10px 10px 10px 26px}
-.stat{padding:4px 18px;text-align:center;font:700 34px/1.05 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* bottom trip bar + speed */
+#trip{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;z-index:5;display:flex;align-items:center;padding:10px 10px 10px 18px}
+.stat{padding:2px 22px;text-align:center;font:700 36px/1.05 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
 .stat small{display:block;font:400 13px var(--font);color:var(--muted)}
 .stat + .stat{border-left:1px solid var(--line)}
-#tripBatt.low{color:var(--warn)}
+#speed{position:absolute;right:18px;bottom:18px;z-index:5;width:112px;height:112px;border-radius:50%;display:grid;place-content:center;text-align:center}
+#speed b{font:700 48px/1 var(--num);font-variant-numeric:tabular-nums}
+#speed small{color:var(--muted);font-size:12px}
+.legend{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;z-index:4;display:flex;gap:18px;padding:12px 20px;font-size:14px;color:var(--muted)}
+.legend i{display:inline-block;width:22px;height:6px;border-radius:3px;margin-right:6px;vertical-align:middle}
 
-/* radar toast */
-#radar{position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:600;display:flex;align-items:center;gap:16px;padding:14px 22px 14px 14px;background:var(--warn);color:#fff;border-radius:var(--r);box-shadow:var(--shadow)}
-#radar .lim{width:70px;height:70px;border-radius:50%;background:#fff;border:7px solid #fff;outline:4px solid rgba(0,0,0,.15);display:grid;place-items:center;color:#111;font:700 30px var(--num)}
-#radar b{font:700 40px/1 var(--num)}
-#radar span{display:block;font-size:16px}
+/* saved */
+#saved{display:flex;flex-direction:column;padding:28px max(28px,env(safe-area-inset-right)) 28px max(28px,env(safe-area-inset-left));gap:20px}
+#saved .bar{display:flex;align-items:center;gap:16px}
+#saved h1{margin:0;font-size:34px}
+#savedList{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;align-content:start}
+#savedList .row{background:var(--panel);min-height:84px}
+.del{flex:none;width:52px;height:52px;border:0;border-radius:14px;background:transparent;color:var(--muted);font-size:24px}
 
-/* toast + sheet */
-#toast{position:absolute;bottom:160px;left:50%;transform:translateX(-50%);z-index:700;padding:14px 22px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:17px;max-width:min(560px,calc(100% - 32px));text-align:center}
-#sheet{position:absolute;inset:0;z-index:800;background:rgba(0,0,0,.4);display:grid;place-items:center;padding:16px}
-#sheet .panel{width:min(560px,100%);max-height:calc(100% - 32px);overflow:auto;padding:26px;display:flex;flex-direction:column;gap:18px}
-#sheet h2{margin:0;font-size:24px}
-.field{display:flex;flex-direction:column;gap:8px}
-.field label{font-size:15px;color:var(--muted)}
-.field input[type=number]{height:58px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 22px var(--num);padding:0 16px}
-.toggle{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:18px;min-height:52px}
-.toggle input{width:30px;height:30px;accent-color:var(--accent)}
-.note{font-size:14px;color:var(--muted);line-height:1.5}
-
-/* markers */
-.car{width:44px;height:44px}
-.car svg{width:44px;height:44px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
-.mk{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 14px var(--num);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
-.mk.chg{background:var(--go)}
-.mk.cam{background:var(--warn)}
-.mk.dst{background:var(--accent);width:40px;height:40px}
-.leaflet-popup-content{font-family:var(--font);font-size:15px;line-height:1.45}
-.leaflet-popup-content b{font-size:17px}
-.leaflet-popup-content .pbtn{margin-top:10px;width:100%;height:48px;border:0;border-radius:10px;background:var(--accent);color:#fff;font:600 17px var(--font);cursor:pointer}
-
-@media (max-width:700px){
+/* setup + toast */
+#setup{display:grid;place-items:center;padding:24px}
+#setup .card{width:min(620px,100%);padding:32px;display:flex;flex-direction:column;gap:18px}
+#setup h1{margin:0;font-size:30px}
+#setup p{margin:0;color:var(--muted);line-height:1.55;font-size:16px}
+#setup ol{margin:0;padding-left:22px;color:var(--muted);line-height:1.7}
+#keyIn{height:62px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:0 16px;font:500 17px ui-monospace,Menlo,monospace;user-select:text}
+#toast{position:absolute;left:50%;transform:translateX(-50%);bottom:150px;z-index:50;background:var(--ink);color:var(--bg);padding:14px 22px;border-radius:14px;font-size:17px;max-width:min(620px,calc(100% - 32px));text-align:center}
+@media (max-width:760px){
   #left{width:calc(100% - 112px)}
-  #trip{left:16px;right:16px;transform:none;bottom:150px;justify-content:space-between;padding-left:10px}
-  .stat{font-size:24px;padding:4px 8px}
-  #speed{width:96px;height:96px}#speed b{font-size:40px}
-  #manDist{font-size:40px}#manIcon{width:64px;height:64px}
+  #trip{left:18px;right:18px;transform:none;justify-content:space-between;padding-left:8px}
+  .stat{font-size:24px;padding:2px 8px}
+  #speed{bottom:110px;width:90px;height:90px}#speed b{font-size:36px}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div id="map"></div>
 
-<div id="left">
-  <div id="searchWrap">
-    <input id="q" type="search" autocomplete="off" placeholder="სად მივდივართ?" aria-label="მისამართის ძებნა">
-    <button id="qClear" aria-label="გასუფთავება" hidden>×</button>
-  </div>
-  <div id="results" class="panel" hidden></div>
-
-  <div id="preview" class="panel" hidden>
-    <h2 id="pvName"></h2>
-    <div class="meta">
-      <span id="pvTime"></span><span id="pvDist"></span><span id="pvBatt"></span>
-    </div>
-    <div class="row">
-      <button class="btn go" id="btnGo">წასვლა</button>
-      <button class="btn" id="btnCancel">გაუქმება</button>
-    </div>
-  </div>
-
-  <div id="man" class="panel" hidden>
-    <div id="manMain">
-      <svg id="manIcon" viewBox="0 0 100 100"></svg>
-      <div style="min-width:0">
-        <div id="manDist"></div>
-        <div id="manText"></div>
-        <div id="manStreet"></div>
+<!-- HOME -->
+<section id="home" class="view">
+  <div class="top">
+    <div class="clock"><span id="clock">--:--</span><span>· <span data-t="georgia">Georgia</span></span></div>
+    <div class="topRight">
+      <a class="pill" id="fsLink" href="#" data-t="fullscreen">Full screen</a>
+      <button class="pill" id="keyBtn" aria-label="API key">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="M11 12 20 3M17 6l3 3"/></svg></button>
+      <div class="seg" role="group" aria-label="Language">
+        <button data-lang="en">EN</button><button data-lang="ka">ქარ</button>
       </div>
     </div>
-    <div id="manNext"></div>
   </div>
-</div>
-
-<div id="rail">
-  <button class="rb" id="bFollow" aria-pressed="true" title="ჩემზე ცენტრირება">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 20 21 12 17 4 21z" fill="currentColor"/></svg><span>მე</span></button>
-  <button class="rb" id="bChg" aria-pressed="false" title="დამტენები">
-    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg><span>დამტენი</span></button>
-  <button class="rb" id="bCam" aria-pressed="true" title="რადარები">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg><span>რადარი</span></button>
-  <button class="rb" id="bVoice" aria-pressed="true" title="ხმა">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/></svg><span>ხმა</span></button>
-  <button class="rb" id="bNight" aria-pressed="false" title="ღამის რეჟიმი">
-    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 15A8 8 0 0 1 9 4a8 8 0 1 0 11 11z"/></svg><span>ღამე</span></button>
-  <button class="rb" id="bSet" aria-pressed="false" title="პარამეტრები">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span>მეტი</span></button>
-</div>
-
-<div id="speedBox">
-  <div id="speed" class="panel"><b id="spd">0</b><small>კმ/სთ</small></div>
-  <div id="limit" hidden></div>
-</div>
-
-<div id="trip" class="panel" hidden>
-  <div class="stat"><span id="tArr">--:--</span><small>ჩასვლა</small></div>
-  <div class="stat"><span id="tMin">–</span><small>წუთი</small></div>
-  <div class="stat"><span id="tKm">–</span><small>კმ</small></div>
-  <div class="stat" id="tBattWrap"><span id="tripBatt">–</span><small>ჩასვლისას</small></div>
-  <button class="btn stop" id="btnEnd" style="margin-left:10px">დასრულება</button>
-</div>
-
-<div id="radar" hidden role="alert">
-  <div class="lim" id="radarLim">!</div>
-  <div><b id="radarDist">400 მ</b><span>სიჩქარის კამერა წინ</span></div>
-</div>
-
-<div id="toast" hidden role="status"></div>
-
-<div id="sheet" hidden>
-  <div class="panel" role="dialog" aria-label="პარამეტრები">
-    <h2>პარამეტრები</h2>
-    <div class="field"><label for="sBatt">ბატარეა ახლა, %</label><input id="sBatt" type="number" min="1" max="100" inputmode="numeric"></div>
-    <div class="field"><label for="sRange">სრული სვლის მარაგი 100%-ზე, კმ</label><input id="sRange" type="number" min="100" max="900" inputmode="numeric"></div>
-    <div class="toggle"><span>დამტენების ჩვენება მარშრუტის გასწვრივ</span><input id="sChgRoute" type="checkbox"></div>
-    <div class="toggle"><span>სიმულაცია (მოძრაობა მარშრუტზე სატესტოდ)</span><input id="sSim" type="checkbox"></div>
-    <p class="note" id="voiceNote"></p>
-    <p class="note">რუკა: © OpenStreetMap, CARTO. მარშრუტი: OSRM. ძებნა: Nominatim. დამტენები და კამერები: OpenStreetMap (Overpass). კამერების ბაზა არასრულია — მიჰყევი საგზაო ნიშნებს.</p>
-    <button class="btn go" id="sClose">შენახვა</button>
+  <div class="tiles">
+    <a class="tile big" href="#drive" style="--c:var(--accent)">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 21 21 12 16.5 3 21z"/></svg></span>
+      <span><b data-t="drive">Drive</b><small data-t="driveSub">Where to?</small></span>
+    </a>
+    <a class="tile" href="#traffic" style="--c:#e0472f">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="7" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="17" r="1.6" fill="currentColor"/></svg></span>
+      <span><b data-t="traffic">Traffic</b><small data-t="trafficSub">Live traffic</small></span>
+    </a>
+    <a class="tile" href="#chargers" style="--c:#16a34a">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></span>
+      <span><b data-t="chargers">Chargers</b><small data-t="chargersSub">Chargers near you</small></span>
+    </a>
+    <a class="tile" href="#saved" style="--c:#b45309">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h12v20l-6-4-6 4z"/></svg></span>
+      <span><b data-t="saved">Saved</b><small data-t="savedSub">Saved routes</small></span>
+    </a>
+    <a class="tile" href="https://www.youtube.com/" style="--c:#ff0033">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+      <span><b>YouTube</b><small>youtube.com</small></span>
+    </a>
+    <div class="tile soon" aria-disabled="true" style="--c:#7c3aed">
+      <span class="tag" data-t="soon">Soon</span>
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5"/><circle cx="16" cy="11.5" r="1" fill="currentColor"/><circle cx="18" cy="14" r="1" fill="currentColor"/></svg></span>
+      <span><b data-t="games">Games</b></span>
+    </div>
+    <div class="tile soon" aria-disabled="true" style="--c:#0891b2">
+      <span class="tag" data-t="soon">Soon</span>
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/></svg></span>
+      <span><b data-t="engine">Engine sound</b></span>
+    </div>
   </div>
-</div>
+</section>
+
+<!-- MAP VIEWS (drive / traffic / chargers) -->
+<section id="mapView" class="view" hidden>
+  <div id="map"></div>
+  <div id="left">
+    <div class="searchRow">
+      <a class="iconBtn" href="#home" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></a>
+      <div id="qWrap">
+        <input id="q" type="search" autocomplete="off" data-tp="whereTo" placeholder="Where to?">
+        <button id="qClear" aria-label="Clear" hidden>×</button>
+      </div>
+    </div>
+    <div id="results" class="card list" hidden></div>
+
+    <div id="preview" class="card" hidden>
+      <h2 id="pvName"></h2>
+      <div id="pvAddr"></div>
+      <div class="alts" id="alts"></div>
+      <div class="btns">
+        <button class="btn go" id="btnGo" data-t="go">Go</button>
+        <button class="btn star" id="btnStar" aria-pressed="false" aria-label="Save">★</button>
+        <button class="btn" id="btnCancel" aria-label="Cancel">✕</button>
+      </div>
+    </div>
+
+    <div id="nav" class="card" hidden>
+      <div id="navMain">
+        <svg id="navIcon" viewBox="0 0 100 100"></svg>
+        <div style="min-width:0"><div id="navDist"></div><div id="navText"></div></div>
+      </div>
+      <div id="navNext"></div>
+    </div>
+
+    <div id="chg" class="card" hidden>
+      <div class="head"><h2 data-t="chargersNear">Chargers nearby</h2><button class="pill" id="chgRefresh" data-t="searchHere">Search here</button></div>
+      <div class="list" id="chgList"></div>
+    </div>
+  </div>
+
+  <div id="rail">
+    <button class="rb" id="bTraffic" aria-pressed="true" title="Traffic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="7" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="17" r="1.6" fill="currentColor"/></svg></button>
+    <button class="rb" id="bChg" aria-pressed="false" title="Chargers"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></button>
+    <button class="rb" id="bVoice" aria-pressed="true" title="Voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8a5 5 0 0 1 0 8"/></svg></button>
+    <button class="rb" id="bMe" aria-pressed="true" title="Center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
+  </div>
+
+  <div id="legend" class="card legend" hidden>
+    <span><i style="background:var(--ok)"></i><span data-t="fast">Free flow</span></span>
+    <span><i style="background:var(--slow)"></i><span data-t="slow">Slow</span></span>
+    <span><i style="background:var(--jam)"></i><span data-t="jam">Jam</span></span>
+  </div>
+
+  <div id="trip" class="card" hidden>
+    <div class="stat"><span id="tArr">--:--</span><small data-t="arrival">arrival</small></div>
+    <div class="stat"><span id="tMin">–</span><small data-t="min">min</small></div>
+    <div class="stat"><span id="tKm">–</span><small data-t="km">km</small></div>
+    <button class="btn end" id="btnEnd" style="margin-left:12px" data-t="end">End</button>
+  </div>
+  <div id="speed" class="card"><b id="spd">0</b><small data-t="kmh">km/h</small></div>
+</section>
+
+<!-- SAVED -->
+<section id="saved" class="view" hidden>
+  <div class="bar">
+    <a class="iconBtn" href="#home" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <h1 data-t="savedTitle">Saved routes</h1>
+  </div>
+  <div id="savedList"></div>
+</section>
+
+<!-- SETUP (no key yet) -->
+<section id="setup" class="view" hidden>
+  <div class="card">
+    <h1 data-t="setupTitle">Google Maps key</h1>
+    <p data-t="setupText">The map, live traffic, search and chargers run on Google Maps Platform. Paste your API key once; it stays in this browser only.</p>
+    <ol>
+      <li>console.cloud.google.com → APIs &amp; Services</li>
+      <li>Maps JavaScript API · Routes API · Places API (New)</li>
+      <li>Credentials → API key → HTTP referrer: <code>mikheilkvezereli.github.io/*</code></li>
+    </ol>
+    <input id="keyIn" type="text" spellcheck="false" autocomplete="off" placeholder="AIza…">
+    <div class="btns"><button class="btn go" id="keySave" data-t="save">Save</button><a class="btn" href="#home" style="display:grid;place-items:center;text-decoration:none" data-t="back">Back</a></div>
+  </div>
+</section>
+
+<div id="toast" role="status" hidden></div>
 
 <script>
-function startApp(){
 "use strict";
-/* ---------- config ---------- */
-const CFG = {
-  osrm: "https://router.project-osrm.org/route/v1/driving/",
-  nominatim: "https://nominatim.openstreetmap.org/search",
-  overpass: "https://overpass-api.de/api/interpreter",
-  tilesDay: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-  tilesNight: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-  start: [41.7151, 44.8271], // თბილისი
-  offRouteM: 60,
-  camAlertM: 500,
-};
+/* ============ CONFIG ============
+   Put your key here to ship it with the site (restrict it by HTTP referrer in Google Cloud!),
+   or leave empty and enter it once in the app (stored in localStorage). */
+const DEFAULT_KEY = "";
+const START = {lat:41.7151, lng:44.8271}; // Tbilisi
 
-/* ---------- state ---------- */
-const S = {
-  pos: null, heading: 0, speed: 0, follow: true, night: false, voice: true,
-  route: null, steps: [], stepIdx: 0, spoken: {}, dest: null, navigating: false,
-  offCount: 0, cams: [], camAlerted: new Set(), activeCam: null, chargers: false,
-  batt: 80, range: 480, chgRoute: true, sim: false, simTimer: null, recent: [],
-};
-const $ = id => document.getElementById(id);
+/* ============ storage ============ */
 const store = {
-  get(k, d){ try{ const v = localStorage.getItem("gza_"+k); return v===null? d : JSON.parse(v);}catch(e){return d;} },
-  set(k, v){ try{ localStorage.setItem("gza_"+k, JSON.stringify(v)); }catch(e){} }
+  get(k,d){ try{ const v = localStorage.getItem("gd_"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k,v){ try{ localStorage.setItem("gd_"+k, JSON.stringify(v)); }catch(e){} }
 };
-Object.assign(S, {batt: store.get("batt",80), range: store.get("range",480), chgRoute: store.get("chgRoute",true), voice: store.get("voice",true), recent: store.get("recent",[])});
+const qs = new URLSearchParams(location.search);
+let KEY = qs.get("key") || DEFAULT_KEY || store.get("key","");
+if(qs.get("key")) store.set("key", qs.get("key"));
 
-/* ---------- geo helpers ---------- */
-const R = 6371000, rad = d => d*Math.PI/180, deg = r => r*180/Math.PI;
-function dist(a, b){ // [lat,lng]
-  const dLat = rad(b[0]-a[0]), dLng = rad(b[1]-a[1]);
-  const h = Math.sin(dLat/2)**2 + Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(dLng/2)**2;
-  return 2*R*Math.asin(Math.sqrt(h));
+/* ============ i18n ============ */
+const T = {
+  en:{georgia:"Georgia",drive:"Drive",driveSub:"Where to?",traffic:"Traffic",trafficSub:"Live traffic",chargers:"Chargers",chargersSub:"Chargers near you",
+      saved:"Saved",savedSub:"Saved routes",soon:"Soon",games:"Games",engine:"Engine sound",fullscreen:"Full screen",whereTo:"Where to?",go:"Go",end:"End",
+      arrival:"arrival",min:"min",km:"km",kmh:"km/h",chargersNear:"Chargers nearby",searchHere:"Search here",fast:"Free flow",slow:"Slow",jam:"Jam",
+      savedTitle:"Saved routes",setupTitle:"Google Maps key",save:"Save",back:"Back",
+      setupText:"The map, live traffic, search and chargers run on Google Maps Platform. Paste your API key once; it stays in this browser only.",
+      recent:"Recent",favorites:"Saved",results:"Results",noResults:"Nothing found",noSaved:"Nothing saved yet. Tap ★ on a route to save it.",
+      inTraffic:"in traffic",delay:"min delay",noDelay:"no delays",fastest:"Fastest",via:"via",hr:"h",
+      noLoc:"Location not available yet — route starts from the map center.",locDenied:"Location access denied. Allow it in browser settings.",
+      routeFail:"Could not build a route.",searchFail:"Search failed. Check internet or API key.",rerouting:"Rerouting",
+      arrived:"You have arrived",started:"Route started",updated:"Traffic updated",chgNone:"No chargers found here.",chgFail:"Chargers could not load.",
+      available:"free",busy:"busy",connectors:"connectors",keyBad:"Google rejected the API key. Check it and the enabled APIs.",
+      in:"In",meters:"meters",now:"Now"},
+  ka:{georgia:"საქართველო",drive:"მგზავრობა",driveSub:"სად მივდივართ?",traffic:"საცობები",trafficSub:"ცოცხალი მოძრაობა",chargers:"დამტენები",chargersSub:"დამტენები ახლოს",
+      saved:"შენახული",savedSub:"შენახული მარშრუტები",soon:"მალე",games:"თამაშები",engine:"ძრავის ხმა",fullscreen:"სრული ეკრანი",whereTo:"სად მივდივართ?",go:"წასვლა",end:"დასრულება",
+      arrival:"ჩასვლა",min:"წთ",km:"კმ",kmh:"კმ/სთ",chargersNear:"დამტენები ახლოს",searchHere:"აქ ძებნა",fast:"თავისუფალი",slow:"ნელი",jam:"საცობი",
+      savedTitle:"შენახული მარშრუტები",setupTitle:"Google Maps გასაღები",save:"შენახვა",back:"უკან",
+      setupText:"რუკა, საცობები, ძებნა და დამტენები Google Maps Platform-ზე მუშაობს. ჩასვი API გასაღები ერთხელ — ის მხოლოდ ამ ბრაუზერში ინახება.",
+      recent:"ბოლოს",favorites:"შენახული",results:"შედეგები",noResults:"ვერაფერი მოიძებნა",noSaved:"ჯერ არაფერია შენახული. მარშრუტზე ★-ს დააჭირე.",
+      inTraffic:"საცობების გათვალისწინებით",delay:"წთ დაყოვნება",noDelay:"დაყოვნება არ არის",fastest:"ყველაზე სწრაფი",via:"გზით:",hr:"სთ",
+      noLoc:"მდებარეობა ჯერ უცნობია — მარშრუტი რუკის ცენტრიდან აიგო.",locDenied:"მდებარეობაზე წვდომა უარყოფილია. დაუშვი ბრაუზერის პარამეტრებში.",
+      routeFail:"მარშრუტი ვერ აიგო.",searchFail:"ძებნა ვერ მოხერხდა. შეამოწმე ინტერნეტი ან API გასაღები.",rerouting:"მარშრუტი ხელახლა იგება",
+      arrived:"მიხვედით",started:"მარშრუტი დაიწყო",updated:"საცობები განახლდა",chgNone:"აქ დამტენი ვერ მოიძებნა.",chgFail:"დამტენები ვერ ჩაიტვირთა.",
+      available:"თავისუფალი",busy:"დაკავებული",connectors:"შტეფსელი",keyBad:"Google-მა API გასაღები არ მიიღო. შეამოწმე გასაღები და ჩართული API-ები.",
+      in:"",meters:"მეტრში",now:"ახლა"}
+};
+let LANG = store.get("lang","ka");
+const t = k => (T[LANG] && T[LANG][k]) || T.en[k] || k;
+function applyLang(){
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-t]").forEach(e => e.textContent = t(e.dataset.t));
+  document.querySelectorAll("[data-tp]").forEach(e => e.placeholder = t(e.dataset.tp));
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang===LANG));
 }
-function bearing(a, b){
-  const y = Math.sin(rad(b[1]-a[1]))*Math.cos(rad(b[0]));
-  const x = Math.cos(rad(a[0]))*Math.sin(rad(b[0])) - Math.sin(rad(a[0]))*Math.cos(rad(b[0]))*Math.cos(rad(b[1]-a[1]));
-  return (deg(Math.atan2(y,x))+360)%360;
-}
-const angDiff = (a,b) => Math.abs(((a-b+540)%360)-180);
-function segDist(p, a, b){ // metres from p to segment ab, local projection
-  const k = Math.cos(rad(p[0])), toXY = q => [(q[1]-p[1])*k*111320, (q[0]-p[0])*110540];
-  const A = toXY(a), B = toXY(b), dx = B[0]-A[0], dy = B[1]-A[1];
-  const L = dx*dx+dy*dy; let t = L ? -(A[0]*dx + A[1]*dy)/L : 0; t = Math.max(0, Math.min(1, t));
-  return Math.hypot(A[0]+t*dx, A[1]+t*dy);
-}
-const fmtDist = m => m >= 1000 ? {v:(m/1000).toFixed(m<10000?1:0).replace(".", ","), u:"კმ"} : {v: String(m<100? Math.round(m/10)*10 : Math.round(m/50)*50), u:"მ"};
-const fmtTime = d => d.toLocaleTimeString("ka-GE",{hour:"2-digit",minute:"2-digit",hour12:false});
+document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { LANG = b.dataset.lang; store.set("lang",LANG); applyLang(); renderSaved(); });
 
-/* ---------- map ---------- */
-const map = L.map("map", {zoomControl:false, attributionControl:true}).setView(CFG.start, 13);
-let tiles = L.tileLayer(CFG.tilesDay, {maxZoom:19, subdomains:"abcd", attribution:"© OpenStreetMap © CARTO"}).addTo(map);
-const carIcon = L.divIcon({className:"car", iconSize:[44,44], iconAnchor:[22,22],
-  html:'<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="#fff"/><circle cx="22" cy="22" r="16" fill="#0a7cff"/><path id="carArrow" d="M22 9 31 31 22 26 13 31z" fill="#fff"/></svg>'});
-const car = L.marker(CFG.start, {icon:carIcon, interactive:false, zIndexOffset:1000});
-let routeLine = null, routeCasing = null, destMarker = null;
-const camLayer = L.layerGroup().addTo(map), chgLayer = L.layerGroup();
-map.on("dragstart", () => setFollow(false));
+/* ============ small helpers ============ */
+const $ = id => document.getElementById(id);
+function toast(msg, ms=3200){ const e=$("toast"); e.textContent=msg; e.hidden=false; clearTimeout(e._t); e._t=setTimeout(()=>e.hidden=true, ms); }
+const rad = d => d*Math.PI/180;
+function dist(a,b){ const R=6371000, dLa=rad(b.lat-a.lat), dLo=rad(b.lng-a.lng);
+  const h=Math.sin(dLa/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+function bearing(a,b){ const y=Math.sin(rad(b.lng-a.lng))*Math.cos(rad(b.lat)), x=Math.cos(rad(a.lat))*Math.sin(rad(b.lat))-Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(rad(b.lng-a.lng)); return (Math.atan2(y,x)*180/Math.PI+360)%360; }
+function segDist(p,a,b){ const k=Math.cos(rad(p.lat)), X=q=>[(q.lng-p.lng)*k*111320,(q.lat-p.lat)*110540];
+  const A=X(a),B=X(b),dx=B[0]-A[0],dy=B[1]-A[1],L=dx*dx+dy*dy; let u=L?-(A[0]*dx+A[1]*dy)/L:0; u=Math.max(0,Math.min(1,u)); return Math.hypot(A[0]+u*dx,A[1]+u*dy); }
+function fmtDist(m){ if(m>=1000) return {v:(m/1000).toFixed(m<10000?1:0).replace(".",","), u:t("km")}; return {v:String(m<100?Math.max(10,Math.round(m/10)*10):Math.round(m/50)*50), u:LANG==="ka"?"მ":"m"}; }
+const fmtClock = d => d.toLocaleTimeString(LANG==="ka"?"ka-GE":"en-GB",{hour:"2-digit",minute:"2-digit",hour12:false});
+function fmtDur(s){ const m=Math.max(1,Math.round(s/60)); return m>=60 ? {v:Math.floor(m/60)+":"+String(m%60).padStart(2,"0"), u:t("hr")} : {v:String(m), u:t("min")}; }
+const secs = s => parseInt(String(s||"0").replace("s",""),10) || 0;
+const ll = p => ({lat:p.latitude, lng:p.longitude});
+const esc = s => String(s==null?"":s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function decodePolyline(str){ let i=0,lat=0,lng=0,out=[];
+  while(i<str.length){ for(const which of [0,1]){ let b,shift=0,res=0; do{ b=str.charCodeAt(i++)-63; res|=(b&31)<<shift; shift+=5; }while(b>=32);
+      const d=(res&1)?~(res>>1):(res>>1); if(which===0) lat+=d; else lng+=d; } out.push({lat:lat/1e5,lng:lng/1e5}); }
+  return out; }
 
-function setFollow(on){ S.follow = on; $("bFollow").setAttribute("aria-pressed", on); if(on && S.pos) map.setView(S.pos, Math.max(map.getZoom(), S.navigating?17:15)); }
-function setNight(on){
-  S.night = on; document.documentElement.dataset.night = on ? "1" : "0"; $("bNight").setAttribute("aria-pressed", on);
-  tiles.setUrl(on ? CFG.tilesNight : CFG.tilesDay);
-}
-function toast(msg, ms=3200){ const t=$("toast"); t.textContent=msg; t.hidden=false; clearTimeout(t._t); t._t=setTimeout(()=>t.hidden=true, ms); }
+/* clock */
+function tick(){ $("clock").textContent = fmtClock(new Date()); }
+tick(); setInterval(tick, 10000);
+$("fsLink").href = "https://www.youtube.com/redirect?q=" + encodeURIComponent(location.origin + location.pathname);
 
-/* ---------- voice ---------- */
-// Plays pre-recorded clips from audio/<key>.mp3 if audio/manifest.json lists them; otherwise browser TTS; otherwise a chime.
-let clips = null, kaVoice = null, actx = null;
-fetch("audio/manifest.json").then(r=>r.ok?r.json():null).then(j=>{ if(j && Array.isArray(j.keys)) clips = new Set(j.keys); }).catch(()=>{});
-function pickVoice(){
-  if(!("speechSynthesis" in window)) return;
-  const vs = speechSynthesis.getVoices();
-  kaVoice = vs.find(v=>/^ka/i.test(v.lang)) || null;
-  $("voiceNote").textContent = clips ? "ხმოვანი მითითებები: ჩაწერილი ქართული ფრაზები (audio/)." :
-    kaVoice ? "ხმოვანი მითითებები: ბრაუზერის ქართული ხმა ("+kaVoice.name+")." :
-    "ამ ბრაუზერში ქართული ხმა არ არის, ამიტომ მოხვევამდე ხმოვანი სიგნალი ისმის. სრული ქართული ხმისთვის audio/ საქაღალდეში ჩაწერილი ფრაზები ჩადე (იხ. README).";
+/* ============ Google REST APIs ============ */
+async function gpost(url, body, mask){
+  const h = {"Content-Type":"application/json","X-Goog-Api-Key":KEY}; if(mask) h["X-Goog-FieldMask"] = mask;
+  const r = await fetch(url, {method:"POST", headers:h, body:JSON.stringify(body)});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok){ const msg = (j.error && j.error.message) || ("HTTP "+r.status); if(r.status===403||r.status===400&&/API key/i.test(msg)) toast(t("keyBad")); throw new Error(msg); }
+  return j;
 }
-if("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } else pickVoice();
-function chime(times=1){
-  try{
-    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
-    for(let i=0;i<times;i++){
-      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i*0.28;
-      o.frequency.value = i%2? 660 : 880; o.connect(g); g.connect(actx.destination);
-      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.4,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.24);
-      o.start(t); o.stop(t+0.25);
-    }
-  }catch(e){}
-}
-function playClips(keys){
-  let i = 0; const next = () => { if(i>=keys.length) return; const a = new Audio("audio/"+keys[i++]+".mp3"); a.onended = next; a.onerror = next; a.play().catch(next); };
-  next();
-}
-function say(parts, beeps=1){ // parts: [{k:'d500', t:'500 მეტრში'}, ...]
-  if(!S.voice) return;
-  if(clips && parts.every(p=>clips.has(p.k))) return playClips(parts.map(p=>p.k));
-  if(kaVoice){ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(parts.map(p=>p.t).join(" ")); u.voice = kaVoice; u.lang = kaVoice.lang; speechSynthesis.speak(u); return; }
-  chime(beeps);
+async function gget(url, mask){
+  const r = await fetch(url, {headers:{"X-Goog-Api-Key":KEY,"X-Goog-FieldMask":mask}});
+  const j = await r.json().catch(()=>({})); if(!r.ok) throw new Error((j.error&&j.error.message)||r.status); return j;
 }
 
-/* ---------- instructions (Georgian) ---------- */
-const MOD = {left:"მარცხნივ", right:"მარჯვნივ", "slight left":"ოდნავ მარცხნივ", "slight right":"ოდნავ მარჯვნივ", "sharp left":"მკვეთრად მარცხნივ", "sharp right":"მკვეთრად მარჯვნივ", straight:"პირდაპირ", uturn:"მობრუნდით"};
-const MODK = {left:"left", right:"right", "slight left":"sleft", "slight right":"sright", "sharp left":"shleft", "sharp right":"shright", straight:"straight", uturn:"uturn"};
-const ORD = ["", "პირველი", "მეორე", "მესამე", "მეოთხე", "მეხუთე", "მეექვსე"];
-function instr(step){
-  const m = step.maneuver, mod = m.modifier || "straight", d = MOD[mod] || "", k = MODK[mod] || "straight";
-  switch(m.type){
-    case "depart": return {t:"დაიწყეთ მოძრაობა", k:"depart"};
-    case "arrive": return {t:"მიხვედით დანიშნულების ადგილას", k:"arrive"};
-    case "roundabout": case "rotary": case "roundabout turn": case "exit roundabout": case "exit rotary":
-      return m.exit ? {t:"წრეზე გადით "+(ORD[m.exit]||m.exit+"-ე")+" გასასვლელით", k:"round"+Math.min(m.exit,6)} : {t:"შედით წრეზე", k:"round"};
-    case "merge": return {t:"შეუერთდით მოძრაობას "+d, k:"merge_"+k};
-    case "on ramp": return {t:"შედით შესასვლელზე "+d, k:"ramp_"+k};
-    case "off ramp": return {t:"გადით გასასვლელზე "+d, k:"exit_"+k};
-    case "fork": return {t:"განშტოებაზე დაიჭირეთ "+d, k:"fork_"+k};
-    case "end of road": return {t:"გზის ბოლოს მოუხვიეთ "+d, k:"end_"+k};
-    case "continue": case "new name": return mod==="straight" ? {t:"გააგრძელეთ პირდაპირ", k:"straight"} : {t:"გააგრძელეთ "+d, k:"cont_"+k};
-    default: return mod==="uturn" ? {t:"მობრუნდით", k:"uturn"} : mod==="straight" ? {t:"გააგრძელეთ პირდაპირ", k:"straight"} : {t:"მოუხვიეთ "+d, k:"turn_"+k};
+/* ============ state ============ */
+const S = {
+  pos:null, heading:0, speed:0, follow:true, voice:store.get("voice",true), traffic:true, showChg:false,
+  dest:null, routes:[], sel:0, nav:false, steps:[], path:[], stepIdx:0, spoken:{}, nearIdx:0, offCount:0,
+  lastRoute:0, recent:store.get("recent",[]), fav:store.get("fav",[]), sim:qs.get("sim")==="1", simTimer:null
+};
+let map=null, trafficLayer=null, carMarker=null, destMarker=null, routeLines=[], chgMarkers=[], mapsReady=false, mapsLoading=false;
+
+/* ============ routing (views) ============ */
+function show(id){ ["home","mapView","saved","setup"].forEach(v => $(v).hidden = v!==id); }
+function route(){
+  const h = (location.hash||"#home").slice(1);
+  if(h==="saved"){ show("saved"); renderSaved(); return; }
+  if(h==="setup"){ show("setup"); $("keyIn").value = KEY; return; }
+  if(h==="drive"||h==="traffic"||h==="chargers"){
+    if(!KEY){ location.hash = "setup"; return; }
+    show("mapView"); mode(h); return;
   }
+  show("home");
 }
-function iconSvg(step){
-  const m = step.maneuver, mod = m.modifier || "straight";
-  if(m.type==="arrive") return '<path d="M30 88V12" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M30 14h44l-10 14 10 14H30z" fill="currentColor"/>';
-  if(/roundabout|rotary/.test(m.type)) return '<circle cx="50" cy="44" r="18" fill="none" stroke="currentColor" stroke-width="8"/><path d="M50 62v28" stroke="currentColor" stroke-width="8"/><path d="M64 32 82 14" stroke="currentColor" stroke-width="8"/><path d="M70 12h14v14" fill="none" stroke="currentColor" stroke-width="8"/>';
-  if(mod==="uturn") return '<path d="M64 88V40a18 18 0 0 0-36 0v20" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><path d="M14 52l14 18 14-18z" fill="currentColor"/>';
-  const ang = {straight:0, "slight right":40, right:90, "sharp right":135, "slight left":-40, left:-90, "sharp left":-135}[mod] || 0;
-  return '<path d="M50 92V58" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><g transform="rotate('+ang+' 50 58)"><path d="M50 60V22" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><path d="M32 30 50 8l18 22z" fill="currentColor"/></g>';
+window.addEventListener("hashchange", route);
+$("keyBtn").onclick = () => location.hash = "setup";
+$("keySave").onclick = () => { const v=$("keyIn").value.trim(); if(!v) return; KEY=v; store.set("key",v); location.hash="drive"; if(mapsLoading||mapsReady) location.reload(); };
+
+function mode(m){
+  loadMaps().then(() => {
+    $("results").hidden = true;
+    const navOrPreview = S.nav || !$("preview").hidden;
+    if(m==="chargers"){ setChargers(true); if(!navOrPreview){ $("chg").hidden=false; loadChargers(); } }
+    else { $("chg").hidden = true; }
+    if(m==="traffic"){ setTraffic(true); $("legend").hidden = S.nav; if(!S.nav) map.setZoom(Math.min(map.getZoom(),13)); }
+    else $("legend").hidden = true;
+    if(m==="drive" && !navOrPreview) setTimeout(()=>$("q").focus(), 300);
+    google.maps.event.trigger(map, "resize");
+  }).catch(()=>{});
 }
 
-/* ---------- search ---------- */
-let qTimer = null, qCtl = null;
-$("q").addEventListener("input", e => {
-  const v = e.target.value.trim(); $("qClear").hidden = !v;
-  clearTimeout(qTimer); if(v.length<2){ showRecent(); return; }
-  qTimer = setTimeout(() => search(v), 350);
-});
-$("q").addEventListener("focus", () => { if(!$("q").value.trim()) showRecent(); });
-$("qClear").onclick = () => { $("q").value=""; $("qClear").hidden=true; $("results").hidden=true; };
-async function search(v){
-  try{
-    qCtl && qCtl.abort(); qCtl = new AbortController();
-    const c = S.pos || map.getCenter() && [map.getCenter().lat, map.getCenter().lng];
-    const u = CFG.nominatim+"?format=jsonv2&limit=8&countrycodes=ge&accept-language=ka&addressdetails=0&q="+encodeURIComponent(v)
-      +"&viewbox="+(c[1]-0.6)+","+(c[0]+0.4)+","+(c[1]+0.6)+","+(c[0]-0.4);
-    const r = await fetch(u, {signal:qCtl.signal}); const j = await r.json();
-    renderResults(j.map(x => ({name: x.name || x.display_name.split(",")[0], addr: x.display_name, lat:+x.lat, lng:+x.lon})), "შედეგები");
-  }catch(e){ if(e.name!=="AbortError") toast("ძებნა ვერ მოხერხდა. შეამოწმე ინტერნეტი."); }
-}
-function showRecent(){ if(S.recent.length) renderResults(S.recent, "ბოლოს"); else $("results").hidden = true; }
-function renderResults(list, label){
-  const box = $("results"); box.innerHTML = "";
-  if(!list.length){ box.innerHTML = '<div class="sectionLabel">ვერაფერი მოიძებნა</div>'; box.hidden=false; return; }
-  const h = document.createElement("div"); h.className="sectionLabel"; h.textContent = label; box.appendChild(h);
-  list.forEach(p => {
-    const b = document.createElement("button"); b.className = "res";
-    const km = S.pos ? fmtDist(dist(S.pos,[p.lat,p.lng])) : null;
-    b.innerHTML = '<span class="pin">●</span><span style="min-width:0"><b></b><small></small></span>' + (km? '<span class="km">'+km.v+' '+km.u+'</span>':'');
-    b.querySelector("b").textContent = p.name; b.querySelector("small").textContent = p.addr || "";
-    b.onclick = () => pickDest(p); box.appendChild(b);
+/* ============ Google Maps JS ============ */
+const DARK = [
+  {elementType:"geometry",stylers:[{color:"#16161b"}]},{elementType:"labels.text.fill",stylers:[{color:"#8c8c99"}]},{elementType:"labels.text.stroke",stylers:[{color:"#0b0b0e"}]},
+  {featureType:"poi",stylers:[{visibility:"off"}]},{featureType:"transit",stylers:[{visibility:"off"}]},
+  {featureType:"road",elementType:"geometry",stylers:[{color:"#2c2c35"}]},{featureType:"road",elementType:"geometry.stroke",stylers:[{color:"#1c1c22"}]},
+  {featureType:"road.highway",elementType:"geometry",stylers:[{color:"#3a3a46"}]},{featureType:"road.arterial",elementType:"labels.text.fill",stylers:[{color:"#a3a3b2"}]},
+  {featureType:"water",elementType:"geometry",stylers:[{color:"#0c1420"}]},{featureType:"landscape.natural",elementType:"geometry",stylers:[{color:"#131a16"}]},
+  {featureType:"administrative",elementType:"geometry.stroke",stylers:[{color:"#3a3a46"}]}
+];
+function loadMaps(){
+  if(mapsReady) return Promise.resolve();
+  if(loadMaps.p) return loadMaps.p;
+  mapsLoading = true;
+  loadMaps.p = new Promise((res, rej) => {
+    window.gm_authFailure = () => { toast(t("keyBad"), 8000); };
+    window.__gmInit = () => { initMap(); mapsReady = true; res(); };
+    const s = document.createElement("script");
+    s.src = "https://maps.googleapis.com/maps/api/js?key="+encodeURIComponent(KEY)+"&v=weekly&language="+(LANG==="ka"?"ka":"en")+"&region=GE&callback=__gmInit&loading=async";
+    s.async = true; s.onerror = () => { toast(t("searchFail")); loadMaps.p=null; rej(); };
+    document.head.appendChild(s);
   });
-  box.hidden = false;
+  return loadMaps.p;
 }
-function pickDest(p){
-  $("results").hidden = true; $("q").blur(); $("q").value = p.name; $("qClear").hidden=false;
-  S.recent = [p, ...S.recent.filter(r => r.name!==p.name)].slice(0,6); store.set("recent", S.recent);
-  planRoute(p);
+function initMap(){
+  map = new google.maps.Map($("map"), {center:S.pos||START, zoom:14, styles:DARK, disableDefaultUI:true, gestureHandling:"greedy", clickableIcons:false, backgroundColor:"#16161b"});
+  trafficLayer = new google.maps.TrafficLayer(); trafficLayer.setMap(map);
+  carMarker = new google.maps.Marker({map, position:S.pos||START, visible:!!S.pos, zIndex:999, clickable:false,
+    icon:{path:google.maps.SymbolPath.FORWARD_CLOSED_ARROW, scale:7, fillColor:"#3E6AE1", fillOpacity:1, strokeColor:"#fff", strokeWeight:2.5, rotation:0}});
+  map.addListener("dragstart", () => setFollow(false));
+  startGeo();
+}
+function setFollow(on){ S.follow=on; $("bMe").setAttribute("aria-pressed", on); if(on && S.pos && map){ map.panTo(S.pos); if(S.nav) map.setZoom(17); } }
+function setTraffic(on){ S.traffic=on; $("bTraffic").setAttribute("aria-pressed",on); if(trafficLayer) trafficLayer.setMap(on?map:null); }
+function setChargers(on){ S.showChg=on; $("bChg").setAttribute("aria-pressed",on); chgMarkers.forEach(m=>m.setMap(on?map:null)); if(on && !chgMarkers.length) loadChargers(true); }
+$("bTraffic").onclick = () => { setTraffic(!S.traffic); $("legend").hidden = !S.traffic || S.nav || location.hash!=="#traffic"; };
+$("bChg").onclick = () => setChargers(!S.showChg);
+$("bMe").onclick = () => setFollow(true);
+$("bVoice").setAttribute("aria-pressed", S.voice);
+$("bVoice").onclick = () => { S.voice=!S.voice; store.set("voice",S.voice); $("bVoice").setAttribute("aria-pressed",S.voice); if(S.voice) beep(1); };
+
+/* ============ location ============ */
+function startGeo(){
+  if(S.sim) return;
+  if(!("geolocation" in navigator)) return;
+  navigator.geolocation.watchPosition(g => { if(!S.simTimer) onPos({lat:g.coords.latitude,lng:g.coords.longitude}, g.coords.speed, g.coords.heading); },
+    e => { if(e.code===1) toast(t("locDenied")); }, {enableHighAccuracy:true, maximumAge:1000, timeout:20000});
+}
+function onPos(p, speedMs, head){
+  if(S.pos && (head==null || isNaN(head))){ if(dist(S.pos,p)>3) S.heading = bearing(S.pos,p); } else if(head!=null && !isNaN(head)) S.heading = head;
+  const first = !S.pos; S.pos = p;
+  if(speedMs!=null && !isNaN(speedMs)) S.speed = speedMs*3.6;
+  $("spd").textContent = Math.round(S.speed);
+  if(carMarker){ carMarker.setPosition(p); carMarker.setVisible(true); const ic=carMarker.getIcon(); ic.rotation=S.heading; carMarker.setIcon(ic); }
+  if(map && (S.follow || first)) map.panTo(p);
+  if(S.nav) updateNav();
 }
 
-/* ---------- routing ---------- */
-async function fetchRoute(from, to){
-  const u = CFG.osrm + from[1]+","+from[0]+";"+to[1]+","+to[0]+"?overview=full&geometries=geojson&steps=true";
-  const r = await fetch(u); const j = await r.json();
-  if(j.code!=="Ok" || !j.routes.length) throw new Error(j.message||"no route");
-  return j.routes[0];
+/* ============ search (Places API New) ============ */
+let qTimer=null, session=null;
+$("q").addEventListener("input", e => { const v=e.target.value.trim(); $("qClear").hidden=!v; clearTimeout(qTimer); if(v.length<2){ showRecent(); return; } qTimer=setTimeout(()=>autocomplete(v), 300); });
+$("q").addEventListener("focus", () => { if(!$("q").value.trim()) showRecent(); $("chg").hidden = true; });
+$("qClear").onclick = () => { $("q").value=""; $("qClear").hidden=true; showRecent(); $("q").focus(); };
+async function autocomplete(v){
+  session = session || (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
+  const c = S.pos || (map ? {lat:map.getCenter().lat(), lng:map.getCenter().lng()} : START);
+  try{
+    const j = await gpost("https://places.googleapis.com/v1/places:autocomplete", {
+      input:v, languageCode:LANG, includedRegionCodes:["ge"], sessionToken:session,
+      locationBias:{circle:{center:{latitude:c.lat,longitude:c.lng},radius:50000}}, origin:{latitude:c.lat,longitude:c.lng}
+    });
+    const list = (j.suggestions||[]).filter(s=>s.placePrediction).map(s => { const p=s.placePrediction;
+      return {placeId:p.placeId, name:(p.structuredFormat&&p.structuredFormat.mainText.text)||p.text.text, addr:(p.structuredFormat&&p.structuredFormat.secondaryText&&p.structuredFormat.secondaryText.text)||"", dm:p.distanceMeters}; });
+    renderResults(list, t("results"));
+  }catch(e){ toast(t("searchFail")); }
+}
+function showRecent(){
+  const items = [...S.fav.map(x=>({...x,_fav:1})), ...S.recent.filter(r=>!S.fav.some(f=>f.name===r.name))].slice(0,8);
+  if(items.length) renderResults(items, S.fav.length ? t("favorites")+" · "+t("recent") : t("recent")); else $("results").hidden = true;
+}
+const PIN = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+const STAR = '<svg viewBox="0 0 24 24" fill="#facc15"><path d="m12 2 3 7 7 .6-5.3 4.7L18.3 22 12 18l-6.3 4 1.6-7.7L2 9.6 9 9z"/></svg>';
+function renderResults(list, label){
+  const box=$("results");
+  if(!list.length){ box.innerHTML='<div class="empty">'+esc(t("noResults"))+'</div>'; box.hidden=false; return; }
+  box.innerHTML = '<div class="label">'+esc(label)+'</div>';
+  list.forEach(p => {
+    const b=document.createElement("button"); b.className="row";
+    const dm = p.dm!=null ? p.dm : (S.pos && p.lat ? dist(S.pos,p) : null), f = dm!=null ? fmtDist(dm) : null;
+    b.innerHTML = '<span class="dot">'+(p._fav?STAR:PIN)+'</span><span class="tx"><b>'+esc(p.name)+'</b><small>'+esc(p.addr)+'</small></span>'+(f?'<span class="rt">'+f.v+' '+f.u+'</span>':'');
+    b.onclick = () => pick(p); box.appendChild(b);
+  });
+  box.hidden=false;
+}
+async function pick(p){
+  $("results").hidden=true; $("q").blur();
+  try{
+    if(p.placeId && p.lat==null){
+      const j = await gget("https://places.googleapis.com/v1/places/"+encodeURIComponent(p.placeId)+"?languageCode="+LANG+(session?"&sessionToken="+session:""), "id,displayName,formattedAddress,location");
+      session = null;
+      p = {placeId:j.id, name:(j.displayName&&j.displayName.text)||p.name, addr:j.formattedAddress||p.addr, lat:j.location.latitude, lng:j.location.longitude};
+    }
+  }catch(e){ toast(t("searchFail")); return; }
+  $("q").value = p.name; $("qClear").hidden=false;
+  S.recent = [p, ...S.recent.filter(r=>r.name!==p.name)].slice(0,10); store.set("recent",S.recent);
+  if(location.hash!=="#drive" && location.hash!=="#traffic" && location.hash!=="#chargers") location.hash="drive";
+  await loadMaps(); planRoute(p);
+}
+
+/* ============ routes (Routes API, traffic-aware) ============ */
+const ROUTE_MASK = "routes.duration,routes.staticDuration,routes.distanceMeters,routes.description,routes.polyline.encodedPolyline,routes.travelAdvisory.speedReadingIntervals,routes.legs.steps.distanceMeters,routes.legs.steps.startLocation,routes.legs.steps.endLocation,routes.legs.steps.navigationInstruction";
+async function computeRoutes(from, to, alternatives){
+  const j = await gpost("https://routes.googleapis.com/directions/v2:computeRoutes", {
+    origin:{location:{latLng:{latitude:from.lat,longitude:from.lng}}, heading: S.nav ? Math.round(S.heading) : undefined},
+    destination:{location:{latLng:{latitude:to.lat,longitude:to.lng}}},
+    travelMode:"DRIVE", routingPreference:"TRAFFIC_AWARE", computeAlternativeRoutes:!!alternatives,
+    extraComputations:["TRAFFIC_ON_POLYLINE"], polylineQuality:"HIGH_QUALITY", languageCode:LANG, units:"METRIC"
+  }, ROUTE_MASK);
+  if(!j.routes || !j.routes.length) throw new Error("no route");
+  S.lastRoute = Date.now();
+  return j.routes.map(r => ({
+    dur:secs(r.duration), base:secs(r.staticDuration), m:r.distanceMeters||0, desc:r.description||"",
+    path:decodePolyline(r.polyline.encodedPolyline),
+    speed:(r.travelAdvisory&&r.travelAdvisory.speedReadingIntervals)||[],
+    steps:((r.legs&&r.legs[0]&&r.legs[0].steps)||[]).map(s=>({m:s.distanceMeters||0, start:ll(s.startLocation.latLng), end:ll(s.endLocation.latLng),
+      man:(s.navigationInstruction&&s.navigationInstruction.maneuver)||"", text:(s.navigationInstruction&&s.navigationInstruction.instructions)||""}))
+  }));
 }
 async function planRoute(p){
-  const from = S.pos || [map.getCenter().lat, map.getCenter().lng];
-  if(!S.pos) toast("შენი მდებარეობა ჯერ არ ვიცი — მარშრუტი რუკის ცენტრიდან აიგო.");
+  const from = S.pos || {lat:map.getCenter().lat(), lng:map.getCenter().lng()};
+  if(!S.pos) toast(t("noLoc"));
   S.dest = p;
-  try{
-    const rt = await fetchRoute(from, [p.lat,p.lng]);
-    setRoute(rt); showPreview();
-  }catch(e){ toast("მარშრუტი ვერ აიგო. სცადე სხვა ადგილი ან მოგვიანებით."); }
+  try{ S.routes = await computeRoutes(from, p, true); S.sel = 0; drawRoutes(); showPreview(); }
+  catch(e){ toast(t("routeFail")); }
 }
-function setRoute(rt){
-  S.route = rt; S.coords = rt.geometry.coordinates.map(c=>[c[1],c[0]]);
-  S.steps = rt.legs[0].steps; S.stepIdx = 1; S.spoken = {}; S.offCount = 0; S.nearIdx = 0;
-  routeCasing && routeCasing.remove(); routeLine && routeLine.remove(); destMarker && destMarker.remove();
-  routeCasing = L.polyline(S.coords, {color:"#05356e", weight:13, opacity:.5}).addTo(map);
-  routeLine = L.polyline(S.coords, {color:getComputedStyle(document.documentElement).getPropertyValue("--route").trim()||"#0a7cff", weight:8}).addTo(map);
-  destMarker = L.marker([S.dest.lat,S.dest.lng], {icon:L.divIcon({className:"", html:'<div class="mk dst">◎</div>', iconSize:[40,40], iconAnchor:[20,20]})}).addTo(map);
-  loadCams(routeLine.getBounds().pad(0.05));
-  if(S.chargers || S.chgRoute) loadChargers(routeLine.getBounds().pad(0.05), S.chgRoute && !S.chargers);
+const SPEED_COLOR = {NORMAL:"#22c55e", SLOW:"#f59e0b", TRAFFIC_JAM:"#ef4444"};
+function clearLines(){ routeLines.forEach(l=>l.setMap(null)); routeLines=[]; }
+function drawRoutes(){
+  clearLines();
+  S.routes.forEach((r,i) => { if(i===S.sel) return;
+    const l = new google.maps.Polyline({map, path:r.path, strokeColor:"#5b5b6b", strokeOpacity:.9, strokeWeight:7, zIndex:1});
+    l.addListener("click", () => { S.sel=i; drawRoutes(); showPreview(); }); routeLines.push(l); });
+  drawActive(S.routes[S.sel], 0);
+  if(destMarker) destMarker.setMap(null);
+  destMarker = new google.maps.Marker({map, position:{lat:S.dest.lat,lng:S.dest.lng}, zIndex:998,
+    icon:{path:google.maps.SymbolPath.CIRCLE, scale:11, fillColor:"#fff", fillOpacity:1, strokeColor:"#3E6AE1", strokeWeight:6}});
 }
-function arrivalBatt(m){ return Math.round(S.batt - m/1000 / S.range * 100); }
+function drawActive(r, fromIdx){
+  routeLines.filter(l=>l._active).forEach(l=>l.setMap(null)); routeLines = routeLines.filter(l=>!l._active);
+  const add = (path,color,w,z) => { const l=new google.maps.Polyline({map,path,strokeColor:color,strokeOpacity:1,strokeWeight:w,zIndex:z}); l._active=1; routeLines.push(l); };
+  const P = r.path;
+  add(P.slice(fromIdx), "#0b1a3d", 13, 2);       // casing
+  add(P.slice(fromIdx), "#3E6AE1", 8, 3);        // base route
+  r.speed.forEach(s => { const a=Math.max(s.startPolylinePointIndex||0, fromIdx), b=s.endPolylinePointIndex; const sp=s.speed||"NORMAL";
+    if(sp!=="NORMAL" && b>a) add(P.slice(a,b+1), SPEED_COLOR[sp], 8, 4); });
+}
 function showPreview(){
-  const rt = S.route, d = fmtDist(rt.distance), mins = Math.round(rt.duration/60), b = arrivalBatt(rt.distance);
-  $("pvName").textContent = S.dest.name;
-  $("pvTime").innerHTML = (mins>=60? Math.floor(mins/60)+" სთ "+(mins%60) : mins)+'<small>წუთი</small>';
-  $("pvDist").innerHTML = d.v+'<small>'+d.u+'</small>';
-  $("pvBatt").innerHTML = (b<0? "<0" : b)+'%<small>ჩასვლისას</small>';
-  $("pvBatt").style.color = b<15 ? "var(--warn)" : "";
-  $("preview").hidden = false; setFollow(false);
-  map.fitBounds(routeLine.getBounds(), {paddingTopLeft:[480,40], paddingBottomRight:[110,40]});
-  if(b<10) toast("ბატარეა შეიძლება არ გეყოს. მწვანე ნიშნები — დამტენები მარშრუტის გასწვრივ.", 5000);
+  $("chg").hidden=true; $("results").hidden=true;
+  $("pvName").textContent = S.dest.name; $("pvAddr").textContent = S.dest.addr||"";
+  $("btnStar").setAttribute("aria-pressed", S.fav.some(f=>f.name===S.dest.name));
+  const box=$("alts"); box.innerHTML="";
+  S.routes.forEach((r,i) => {
+    const d=fmtDur(r.dur), km=fmtDist(r.m), delay=Math.round((r.dur-r.base)/60);
+    const b=document.createElement("button"); b.className="alt"; b.setAttribute("aria-pressed", i===S.sel);
+    b.innerHTML = '<span class="t">'+d.v+'<small>'+d.u+'</small></span><span class="d">'+km.v+' '+km.u+(r.desc?' · '+esc(t("via"))+' '+esc(r.desc):'')+'<br>'+
+      '<span class="delay" style="color:'+(delay>=5?'var(--jam)':delay>=2?'var(--slow)':'var(--ok)')+'">'+(delay>=1? '+'+delay+' '+esc(t("delay")) : esc(t("noDelay")))+'</span></span>';
+    b.onclick = () => { S.sel=i; drawRoutes(); showPreview(); };
+    box.appendChild(b);
+  });
+  $("preview").hidden=false; setFollow(false);
+  const bnd = new google.maps.LatLngBounds(); S.routes[S.sel].path.forEach(p=>bnd.extend(p));
+  map.fitBounds(bnd, {left:500, top:40, right:120, bottom:40});
 }
-function clearRoute(){
-  stopSim(); S.navigating=false; S.route=null; S.dest=null;
-  [routeCasing,routeLine,destMarker].forEach(l=>l&&l.remove());
-  $("preview").hidden=$("man").hidden=$("trip").hidden=true; $("radar").hidden=true;
-  $("q").value=""; $("qClear").hidden=true; $("left").querySelector("#searchWrap").hidden=false;
-  if(!S.chargers) chgLayer.clearLayers();
+$("btnCancel").onclick = endRoute;
+$("btnEnd").onclick = endRoute;
+$("btnStar").onclick = () => {
+  const d=S.dest, i=S.fav.findIndex(f=>f.name===d.name);
+  if(i>=0) S.fav.splice(i,1); else S.fav.unshift({name:d.name,addr:d.addr,lat:d.lat,lng:d.lng,placeId:d.placeId});
+  store.set("fav",S.fav); $("btnStar").setAttribute("aria-pressed", i<0);
+};
+function endRoute(){
+  stopSim(); S.nav=false; S.dest=null; S.routes=[]; clearLines(); if(destMarker){ destMarker.setMap(null); destMarker=null; }
+  ["preview","nav","trip"].forEach(id=>$(id).hidden=true);
+  $("q").value=""; $("qClear").hidden=true; $("qWrap").hidden=false;
+  clearInterval(S.refreshTimer);
+  if(location.hash==="#chargers") { $("chg").hidden=false; }
+  if(location.hash==="#traffic") $("legend").hidden=!S.traffic;
 }
-$("btnCancel").onclick = clearRoute;
-$("btnEnd").onclick = clearRoute;
+
+/* ============ navigation ============ */
 $("btnGo").onclick = () => {
-  S.navigating = true; $("preview").hidden = true; $("searchWrap").hidden = true;
-  $("man").hidden = false; $("trip").hidden = false;
-  chime(1); // unlocks audio on first tap
-  const first = S.steps[1] || S.steps[0], it = instr(first);
-  say([{k:"start", t:"მარშრუტი დაიწყო."}, {k:it.k, t:it.t}], 1);
-  setFollow(true);
+  const r = S.routes[S.sel]; S.routes=[r]; S.sel=0; drawRoutes();
+  S.nav=true; S.steps=r.steps; S.path=r.path; S.stepIdx=0; S.spoken={}; S.nearIdx=0; S.offCount=0;
+  $("preview").hidden=true; $("results").hidden=true; $("legend").hidden=true; $("chg").hidden=true;
+  $("qWrap").hidden=true; $("nav").hidden=false; $("trip").hidden=false;
+  beep(1); speak(t("started"));
+  setFollow(true); map.setZoom(17);
   if(S.sim || !S.pos) startSim();
+  clearInterval(S.refreshTimer);
+  S.refreshTimer = setInterval(refreshTraffic, 4*60*1000);  // re-check traffic every 4 min
   updateNav();
 };
-
-/* ---------- navigation loop ---------- */
+function maneuverSvg(man){
+  const m = man||"";
+  if(m==="DESTINATION"||m==="") return '<path d="M30 88V12" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M30 14h44l-10 14 10 14H30z" fill="currentColor"/>';
+  if(m.startsWith("ROUNDABOUT")) return '<circle cx="50" cy="44" r="18" fill="none" stroke="currentColor" stroke-width="8"/><path d="M50 62v28M64 32 82 14" stroke="currentColor" stroke-width="8"/><path d="M68 12h16v16" fill="none" stroke="currentColor" stroke-width="8"/>';
+  if(m.startsWith("UTURN")) return '<path d="M64 88V40a18 18 0 0 0-36 0v20" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><path d="M14 52l14 18 14-18z" fill="currentColor"/>';
+  const A = {TURN_SLIGHT_LEFT:-40,TURN_SHARP_LEFT:-135,TURN_LEFT:-90,TURN_SLIGHT_RIGHT:40,TURN_SHARP_RIGHT:135,TURN_RIGHT:90,RAMP_LEFT:-40,RAMP_RIGHT:40,FORK_LEFT:-30,FORK_RIGHT:30,MERGE:0,STRAIGHT:0,DEPART:0,NAME_CHANGE:0,FERRY:0}[m] || 0;
+  return '<path d="M50 92V58" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><g transform="rotate('+A+' 50 58)"><path d="M50 60V22" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><path d="M32 30 50 8l18 22z" fill="currentColor"/></g>';
+}
 function updateNav(){
-  if(!S.navigating || !S.route || !S.pos) return;
-  const p = S.pos, C = S.coords;
-  // nearest segment (search window ahead of last index)
-  let best = Infinity, bi = S.nearIdx||0;
-  for(let i=Math.max(0,(S.nearIdx||0)-5); i<Math.min(C.length-1,(S.nearIdx||0)+200); i++){
-    const d = segDist(p, C[i], C[i+1]); if(d<best){ best=d; bi=i; }
-  }
-  S.nearIdx = bi;
-  if(best > CFG.offRouteM){ if(++S.offCount >= 3) return reroute(); } else S.offCount = 0;
-  // advance steps
-  let st = S.steps[S.stepIdx];
-  while(st && st.maneuver.type!=="arrive" && dist(p, [st.maneuver.location[1], st.maneuver.location[0]]) < 22){ S.stepIdx++; st = S.steps[S.stepIdx]; }
-  if(!st) return;
-  const target = [st.maneuver.location[1], st.maneuver.location[0]];
-  const dm = dist(p, target), it = instr(st), f = fmtDist(dm);
-  $("manIcon").innerHTML = iconSvg(st);
-  $("manDist").innerHTML = f.v+"<small>"+f.u+"</small>";
-  $("manText").textContent = it.t;
-  $("manStreet").textContent = st.name || (st.ref||"");
-  const nx = S.steps[S.stepIdx+1];
-  $("manNext").innerHTML = nx ? '<span>შემდეგ:</span><svg viewBox="0 0 100 100">'+iconSvg(nx)+'</svg><span></span>' : "";
-  if(nx) $("manNext").lastChild.textContent = instr(nx).t + (nx.name? " · "+nx.name : "");
-  // remaining distance/time
-  let rem = dm; for(let i=S.stepIdx;i<S.steps.length;i++) rem += S.steps[i].distance;
-  rem -= st.distance; rem = Math.max(rem, dm);
-  const ratio = S.route.distance ? rem / S.route.distance : 0, secs = S.route.duration * ratio;
-  const rf = fmtDist(rem);
-  $("tKm").textContent = rf.u==="კმ" ? rf.v : (rem/1000).toFixed(1).replace(".",",");
-  $("tMin").textContent = Math.max(1, Math.round(secs/60));
-  $("tArr").textContent = fmtTime(new Date(Date.now()+secs*1000));
-  const b = arrivalBatt(rem); $("tripBatt").textContent = (b<0?"<0":b)+"%"; $("tripBatt").classList.toggle("low", b<15);
-  // voice prompts
+  if(!S.nav || !S.pos) return;
+  const p=S.pos, P=S.path;
+  let best=Infinity, bi=S.nearIdx;
+  for(let i=Math.max(0,S.nearIdx-5); i<Math.min(P.length-1,S.nearIdx+250); i++){ const d=segDist(p,P[i],P[i+1]); if(d<best){best=d;bi=i;} }
+  S.nearIdx=bi;
+  if(best>70){ if(++S.offCount>=3) return reroute(); } else S.offCount=0;
+  // the maneuver of step k+1 happens at the end of step k
+  while(S.stepIdx < S.steps.length-1 && dist(p, S.steps[S.stepIdx].end) < 25) S.stepIdx++;
+  const cur=S.steps[S.stepIdx], next=S.steps[S.stepIdx+1], last=!next;
+  const dm = dist(p, cur.end), f=fmtDist(dm);
+  const man = last ? "DESTINATION" : next.man, text = last ? (S.dest.name) : (next.text||"");
+  $("navIcon").innerHTML = maneuverSvg(man);
+  $("navDist").innerHTML = f.v+"<small>"+f.u+"</small>";
+  $("navText").textContent = text;
+  const after = S.steps[S.stepIdx+2];
+  $("navNext").innerHTML = after ? '<svg viewBox="0 0 100 100">'+maneuverSvg(after.man)+'</svg><span></span>' : "";
+  if(after) $("navNext").lastChild.textContent = after.text;
+  $("navNext").hidden = !after;
+  // remaining
+  let rem = dm; for(let i=S.stepIdx+1;i<S.steps.length;i++) rem += S.steps[i].m;
+  const r=S.routes[0], ratio = r.m ? rem/r.m : 0, sLeft = r.dur*ratio;
+  const rk = fmtDist(rem);
+  $("tKm").textContent = rem>=1000 ? rk.v : (rem/1000).toFixed(1).replace(".",",");
+  $("tMin").textContent = Math.max(1,Math.round(sLeft/60));
+  $("tArr").textContent = fmtClock(new Date(Date.now()+sLeft*1000));
+  // voice
   const sp = S.spoken[S.stepIdx] = S.spoken[S.stepIdx] || {};
-  const fast = S.speed > 70;
-  if(st.maneuver.type==="arrive"){
-    if(dm<40 && !sp.now){ sp.now=1; say([{k:"arrive",t:it.t}],3); toast("მიხვედით: "+S.dest.name, 6000); setTimeout(clearRoute, 8000); }
-  } else if(dm < 60 && !sp.now){ sp.now = sp.d200 = sp.d500 = 1; say([{k:"now",t:"ახლა"},{k:it.k,t:it.t}],2); }
-  else if(dm < 220 && dm > 120 && !sp.d200){ sp.d200 = sp.d500 = 1; say([{k:"d200",t:"200 მეტრში"},{k:it.k,t:it.t}],1); }
-  else if(fast && dm < 600 && dm > 400 && !sp.d500){ sp.d500 = 1; say([{k:"d500",t:"500 მეტრში"},{k:it.k,t:it.t}],1); }
-  // trim travelled part of the line
-  routeLine.setLatLngs([p, ...C.slice(bi+1)]);
+  if(last){ if(dm<40 && !sp.arr){ sp.arr=1; beep(3); speak(t("arrived")); toast(t("arrived")+": "+S.dest.name, 6000); setTimeout(endRoute, 8000); } return; }
+  const say = (pre) => speak((pre? pre+" ":"")+text);
+  if(dm<70 && !sp.now){ sp.now=sp.d200=sp.d500=1; beep(2); say(t("now")); }
+  else if(dm<230 && dm>120 && !sp.d200){ sp.d200=sp.d500=1; beep(1); say(LANG==="ka"?"200 მეტრში":"In 200 meters,"); }
+  else if(S.speed>70 && dm<650 && dm>420 && !sp.d500){ sp.d500=1; beep(1); say(LANG==="ka"?"500 მეტრში":"In 500 meters,"); }
+  // trim driven part of the line
+  if(bi>0 && bi % 3 === 0) drawActive(S.routes[0], bi);
 }
-let rerouting = false;
+let rerouting=false;
 async function reroute(){
-  if(rerouting || !S.dest) return; rerouting = true; S.offCount = 0;
-  say([{k:"reroute", t:"მარშრუტი ხელახლა იგება"}], 2);
-  try{ setRoute(await fetchRoute(S.pos, [S.dest.lat,S.dest.lng])); }catch(e){ toast("ახალი მარშრუტი ვერ აიგო."); }
-  rerouting = false;
+  if(rerouting || !S.dest || Date.now()-S.lastRoute < 20000) return;
+  rerouting=true; S.offCount=0; speak(t("rerouting")); beep(2);
+  try{ const r=(await computeRoutes(S.pos, S.dest, false))[0]; S.routes=[r]; S.sel=0; S.steps=r.steps; S.path=r.path; S.stepIdx=0; S.spoken={}; S.nearIdx=0; drawRoutes(); }
+  catch(e){ toast(t("routeFail")); }
+  rerouting=false;
+}
+async function refreshTraffic(){
+  if(!S.nav || !S.pos || S.simTimer) return;
+  try{ const r=(await computeRoutes(S.pos, S.dest, false))[0]; S.routes=[r]; S.steps=r.steps; S.path=r.path; S.stepIdx=0; S.nearIdx=0; drawRoutes(); toast(t("updated"),1800); }catch(e){}
 }
 
-/* ---------- position ---------- */
-function onPosition(lat, lng, speedMs, head){
-  const np = [lat,lng];
-  if(S.pos && (head==null || isNaN(head))){ if(dist(S.pos,np) > 3) S.heading = bearing(S.pos,np); } else if(head!=null && !isNaN(head)) S.heading = head;
-  S.pos = np;
-  S.speed = speedMs!=null && !isNaN(speedMs) ? speedMs*3.6 : S.speed;
-  $("spd").textContent = Math.round(S.speed);
-  if(!map.hasLayer(car)) car.addTo(map);
-  car.setLatLng(np);
-  const arr = car.getElement() && car.getElement().querySelector("#carArrow");
-  if(arr) arr.setAttribute("transform", "rotate("+S.heading+" 22 22)");
-  if(S.follow) map.setView(np, map.getZoom() < 14 ? (S.navigating?17:15) : map.getZoom(), {animate:true});
-  checkCams(); updateNav();
-}
-if("geolocation" in navigator){
-  navigator.geolocation.watchPosition(
-    g => { if(!S.simTimer) onPosition(g.coords.latitude, g.coords.longitude, g.coords.speed, g.coords.heading); },
-    e => { if(!S.simTimer) toast(e.code===1 ? "მდებარეობაზე წვდომა უარყოფილია. დაუშვი ბრაუზერის პარამეტრებში." : "GPS სიგნალი ჯერ არ არის."); },
-    {enableHighAccuracy:true, maximumAge:1000, timeout:15000});
-} else toast("ეს ბრაუზერი მდებარეობას ვერ გადმოსცემს.");
+/* ============ voice ============ */
+let voice=null, actx=null;
+function pickVoice(){ if(!("speechSynthesis" in window)) return; const vs=speechSynthesis.getVoices();
+  voice = vs.find(v=>v.lang.toLowerCase().startsWith(LANG)) || null; }
+if("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(txt){ if(!S.voice || !txt) return; pickVoice(); if(!voice) return;
+  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(txt); u.voice=voice; u.lang=voice.lang; speechSynthesis.speak(u); }catch(e){} }
+function beep(n){ if(!S.voice) return;
+  try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    for(let i=0;i<n;i++){ const o=actx.createOscillator(), g=actx.createGain(), s=actx.currentTime+i*.28;
+      o.frequency.value = i%2?660:880; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(.0001,s); g.gain.exponentialRampToValueAtTime(.35,s+.02); g.gain.exponentialRampToValueAtTime(.0001,s+.24); o.start(s); o.stop(s+.25); } }catch(e){} }
 
-/* ---------- simulation ---------- */
-function startSim(){
-  stopSim(); if(!S.coords) return;
-  let i = 0, t = 0; const kmh = 50, dt = 0.5;
-  S.simTimer = setInterval(() => {
-    const C = S.coords; if(i >= C.length-1){ stopSim(); return; }
-    const seg = dist(C[i], C[i+1]); t += kmh/3.6*dt;
-    while(i < C.length-1 && t > dist(C[i],C[i+1])){ t -= dist(C[i],C[i+1]); i++; }
-    if(i >= C.length-1) return;
-    const f = t / (dist(C[i],C[i+1])||1), a = C[i], b = C[i+1];
-    onPosition(a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f, kmh/3.6, bearing(a,b));
-  }, dt*1000);
-  toast("სიმულაცია ჩართულია — მანქანა მარშრუტს თვითონ მიჰყვება.");
-}
-function stopSim(){ if(S.simTimer){ clearInterval(S.simTimer); S.simTimer = null; } }
-
-/* ---------- Overpass: cameras & chargers ---------- */
-const bboxStr = b => b.getSouth()+","+b.getWest()+","+b.getNorth()+","+b.getEast();
-async function overpass(q){
-  const r = await fetch(CFG.overpass, {method:"POST", body:"data="+encodeURIComponent(q)});
-  if(!r.ok) throw new Error("overpass"); return (await r.json()).elements || [];
-}
-async function loadCams(bounds){
-  if($("bCam").getAttribute("aria-pressed")!=="true") return;
+/* ============ EV chargers (Places API New) ============ */
+const PLUG = {EV_CONNECTOR_TYPE_CCS_COMBO_2:"CCS2",EV_CONNECTOR_TYPE_CCS_COMBO_1:"CCS1",EV_CONNECTOR_TYPE_TYPE_2:"Type 2",EV_CONNECTOR_TYPE_CHADEMO:"CHAdeMO",
+  EV_CONNECTOR_TYPE_TESLA:"Tesla",EV_CONNECTOR_TYPE_J1772:"J1772",EV_CONNECTOR_TYPE_GB_T:"GB/T",EV_CONNECTOR_TYPE_NACS:"NACS",EV_CONNECTOR_TYPE_UNSPECIFIED_WALL_OUTLET:"Socket",EV_CONNECTOR_TYPE_OTHER:"Other"};
+let chgBusy=false;
+async function loadChargers(quiet){
+  if(!map || chgBusy) return; chgBusy=true;
+  const c = map.getCenter(), b = map.getBounds();
+  const radius = b ? Math.min(50000, Math.max(2000, dist({lat:c.lat(),lng:c.lng()}, {lat:b.getNorthEast().lat(),lng:b.getNorthEast().lng()}))) : 15000;
+  if(!quiet) $("chgList").innerHTML = '<div class="empty">…</div>';
   try{
-    const els = await overpass('[out:json][timeout:25];(node["highway"="speed_camera"]('+bboxStr(bounds)+');node["enforcement"="maxspeed"]('+bboxStr(bounds)+'););out;');
-    const seen = new Set(S.cams.map(c=>c.id));
-    els.forEach(e => { if(seen.has(e.id)) return;
-      const lim = parseInt(e.tags && (e.tags.maxspeed || e.tags["maxspeed:forward"]) || "", 10) || null;
-      const c = {id:e.id, pos:[e.lat,e.lon], lim, dir: e.tags && parseFloat(e.tags.direction)};
-      S.cams.push(c);
-      L.marker(c.pos, {icon:L.divIcon({className:"", html:'<div class="mk cam">'+(lim||"📷")+'</div>', iconSize:[34,34], iconAnchor:[17,17]})})
-        .bindPopup("<b>სიჩქარის კამერა</b><br>"+(lim? "ლიმიტი "+lim+" კმ/სთ" : "ლიმიტი უცნობია")).addTo(camLayer);
+    const j = await gpost("https://places.googleapis.com/v1/places:searchNearby", {
+      includedTypes:["electric_vehicle_charging_station"], maxResultCount:20, rankPreference:"DISTANCE", languageCode:LANG,
+      locationRestriction:{circle:{center:{latitude:c.lat(),longitude:c.lng()},radius}}
+    }, "places.id,places.displayName,places.formattedAddress,places.location,places.evChargeOptions");
+    const places = (j.places||[]).map(p => {
+      const ev=p.evChargeOptions||{}, agg=ev.connectorAggregation||[];
+      const kw = agg.reduce((m,a)=>Math.max(m,a.maxChargeRateKw||0),0);
+      const hasAvail = agg.some(a=>a.availableCount!=null), free = agg.reduce((s,a)=>s+(a.availableCount||0),0);
+      return {placeId:p.id, name:(p.displayName&&p.displayName.text)||"EV", addr:p.formattedAddress||"", lat:p.location.latitude, lng:p.location.longitude,
+        kw, plugs:[...new Set(agg.map(a=>PLUG[a.type]||"?"))].join(" · "), count:ev.connectorCount||0, hasAvail, free};
     });
-  }catch(e){ /* silent: cameras are optional */ }
+    chgMarkers.forEach(m=>m.setMap(null)); chgMarkers=[];
+    places.forEach(p => {
+      const fast = p.kw>=50;
+      const m = new google.maps.Marker({map:S.showChg?map:null, position:p, title:p.name, zIndex:500,
+        label:{text:p.kw?String(Math.round(p.kw)):"⚡", color:"#fff", fontSize:"12px", fontWeight:"700"},
+        icon:{path:google.maps.SymbolPath.CIRCLE, scale:15, fillColor: p.hasAvail && p.free===0 ? "#ef4444" : fast ? "#16a34a" : "#0e7490", fillOpacity:1, strokeColor:"#fff", strokeWeight:2.5}});
+      m.addListener("click", () => pick(p)); chgMarkers.push(m);
+    });
+    renderChargers(places);
+  }catch(e){ if(!quiet) $("chgList").innerHTML='<div class="empty">'+esc(t("chgFail"))+'</div>'; }
+  chgBusy=false;
 }
-function checkCams(){
-  if(!S.pos || $("bCam").getAttribute("aria-pressed")!=="true") return;
-  let hit = null, hd = Infinity;
-  S.cams.forEach(c => {
-    const d = dist(S.pos, c.pos); if(d > CFG.camAlertM) { if(d>800) S.camAlerted.delete(c.id); return; }
-    const ahead = angDiff(bearing(S.pos,c.pos), S.heading) < 40;
-    const facing = isNaN(c.dir) || c.dir==null || angDiff(c.dir, S.heading) < 60;
-    if(ahead && facing && d < hd){ hit = c; hd = d; }
+function renderChargers(list){
+  const box=$("chgList");
+  if(!list.length){ box.innerHTML='<div class="empty">'+esc(t("chgNone"))+'</div>'; return; }
+  const ref = S.pos || {lat:map.getCenter().lat(), lng:map.getCenter().lng()};
+  list.sort((a,b)=>dist(ref,a)-dist(ref,b));
+  box.innerHTML="";
+  list.forEach(p => {
+    const f=fmtDist(dist(ref,p)), b=document.createElement("button"); b.className="row";
+    const avail = p.hasAvail ? '<span class="avail '+(p.free>0?"ok":"no")+'">'+(p.free>0? p.free+" "+esc(t("available")) : esc(t("busy")))+'</span>' : "";
+    b.innerHTML = '<span class="dot" style="background:'+(p.kw>=50?"rgba(34,197,94,.16);color:var(--ok)":"var(--panel2)")+'"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></span>'+
+      '<span class="tx"><b>'+esc(p.name)+'</b><small>'+esc([p.plugs, p.count? p.count+" "+t("connectors"):""].filter(Boolean).join(" · ") || p.addr)+'</small></span>'+
+      '<span class="rt">'+(p.kw?'<span class="kw">'+Math.round(p.kw)+' kW</span><br>':'')+f.v+' '+f.u+'<br>'+avail+'</span>';
+    b.onclick = () => pick(p); box.appendChild(b);
   });
-  if(hit){
-    $("radar").hidden = false; $("radarLim").textContent = hit.lim || "!"; const f = fmtDist(hd); $("radarDist").textContent = f.v+" "+f.u;
-    $("limit").hidden = !hit.lim; $("limit").textContent = hit.lim || "";
-    $("speed").classList.toggle("over", hit.lim && S.speed > hit.lim + 3);
-    if(!S.camAlerted.has(hit.id)){ S.camAlerted.add(hit.id);
-      say(hit.lim ? [{k:"radar",t:"წინ სიჩქარის კამერაა."},{k:"lim"+hit.lim,t:"ლიმიტი "+hit.lim}] : [{k:"radar",t:"წინ სიჩქარის კამერაა."}], 3); }
-  } else { $("radar").hidden = true; $("limit").hidden = true; $("speed").classList.remove("over"); }
 }
-let chgLoadedFor = "";
-async function loadChargers(bounds, quiet){
-  const key = bboxStr(bounds); if(key===chgLoadedFor) return; chgLoadedFor = key;
-  if(!map.hasLayer(chgLayer)) chgLayer.addTo(map);
-  try{
-    const els = await overpass('[out:json][timeout:25];(node["amenity"="charging_station"]('+key+');way["amenity"="charging_station"]('+key+'););out center 300;');
-    chgLayer.clearLayers();
-    els.forEach(e => {
-      const lat = e.lat || (e.center && e.center.lat), lng = e.lon || (e.center && e.center.lon); if(!lat) return;
-      const t = e.tags || {}, kw = (t["socket:type2_combo:output"]||t["socket:ccs:output"]||t["charging_station:output"]||t.output||"").toString();
-      const plugs = Object.keys(t).filter(k=>/^socket:[^:]+$/.test(k)).map(k=>k.slice(7).replace(/_/g," ")+" ×"+t[k]).join(", ");
-      const m = L.marker([lat,lng], {icon:L.divIcon({className:"", html:'<div class="mk chg">⚡</div>', iconSize:[34,34], iconAnchor:[17,17]})});
-      const div = document.createElement("div");
-      div.innerHTML = "<b></b><br><span></span><br><small></small>";
-      div.querySelector("b").textContent = t.name || t.operator || "დამტენი";
-      div.querySelector("span").textContent = [t.operator, kw && ("სიმძლავრე: "+kw)].filter(Boolean).join(" · ");
-      div.querySelector("small").textContent = plugs;
-      const go = document.createElement("button"); go.className="pbtn"; go.textContent="აქ წასვლა";
-      go.onclick = () => { map.closePopup(); pickDest({name: t.name || "დამტენი", addr: t.operator||"", lat, lng}); };
-      div.appendChild(go); m.bindPopup(div); m.addTo(chgLayer);
-    });
-    if(!quiet) toast(els.length ? "ნაპოვნია "+els.length+" დამტენი" : "ამ არეალში დამტენი OpenStreetMap-ზე არ არის მონიშნული.");
-  }catch(e){ chgLoadedFor=""; if(!quiet) toast("დამტენები ვერ ჩაიტვირთა. სცადე ცოტა ხანში."); }
+$("chgRefresh").onclick = () => loadChargers(false);
+
+/* ============ saved ============ */
+function renderSaved(){
+  const box=$("savedList"); box.innerHTML="";
+  const items=[...S.fav.map(x=>({...x,_fav:1})), ...S.recent.filter(r=>!S.fav.some(f=>f.name===r.name))];
+  if(!items.length){ box.innerHTML='<div class="empty">'+esc(t("noSaved"))+'</div>'; return; }
+  items.forEach(p => {
+    const row=document.createElement("div"); row.className="row";
+    row.innerHTML='<span class="dot">'+(p._fav?STAR:PIN)+'</span><span class="tx"><b>'+esc(p.name)+'</b><small>'+esc(p.addr||"")+'</small></span>';
+    row.style.cursor="pointer"; row.onclick = () => { location.hash="drive"; pick(p); };
+    const del=document.createElement("button"); del.className="del"; del.textContent="✕"; del.setAttribute("aria-label","Remove");
+    del.onclick = e => { e.stopPropagation(); S.fav=S.fav.filter(f=>f.name!==p.name); S.recent=S.recent.filter(f=>f.name!==p.name); store.set("fav",S.fav); store.set("recent",S.recent); renderSaved(); };
+    row.appendChild(del); box.appendChild(row);
+  });
 }
 
-/* ---------- rail buttons ---------- */
-$("bFollow").onclick = () => setFollow(true);
-$("bNight").onclick = () => { setNight(!S.night); store.set("night", S.night); };
-$("bVoice").onclick = () => { S.voice = !S.voice; $("bVoice").setAttribute("aria-pressed", S.voice); store.set("voice", S.voice); if(S.voice) chime(1); };
-$("bCam").onclick = () => {
-  const on = $("bCam").getAttribute("aria-pressed")!=="true"; $("bCam").setAttribute("aria-pressed", on);
-  if(on){ camLayer.addTo(map); loadCams(map.getBounds().pad(0.3)); } else { camLayer.remove(); $("radar").hidden = true; }
-};
-$("bChg").onclick = () => {
-  S.chargers = !S.chargers; $("bChg").setAttribute("aria-pressed", S.chargers);
-  if(S.chargers){ if(map.getZoom()<10) map.setZoom(11); chgLoadedFor=""; loadChargers(map.getBounds().pad(0.2)); }
-  else if(!S.route){ chgLayer.clearLayers(); chgLayer.remove(); }
-};
-map.on("moveend", () => {
-  if(S.chargers && map.getZoom()>=10) loadChargers(map.getBounds().pad(0.2), true);
-  if($("bCam").getAttribute("aria-pressed")==="true" && map.getZoom()>=11 && !S.navigating) loadCams(map.getBounds().pad(0.2));
-});
-$("bSet").onclick = () => { $("sBatt").value=S.batt; $("sRange").value=S.range; $("sChgRoute").checked=S.chgRoute; $("sSim").checked=S.sim; pickVoice(); $("sheet").hidden=false; };
-$("sClose").onclick = () => {
-  S.batt = Math.min(100, Math.max(1, +$("sBatt").value || S.batt)); S.range = Math.max(100, +$("sRange").value || S.range);
-  S.chgRoute = $("sChgRoute").checked; const sim = $("sSim").checked;
-  store.set("batt",S.batt); store.set("range",S.range); store.set("chgRoute",S.chgRoute);
-  if(sim !== S.sim){ S.sim = sim; if(sim && S.navigating) startSim(); if(!sim) stopSim(); }
-  $("sheet").hidden = true; if(S.route && !S.navigating) showPreview();
-};
-$("sheet").addEventListener("click", e => { if(e.target.id==="sheet") $("sClose").click(); });
-
-/* ---------- boot ---------- */
-setNight(store.get("night", new Date().getHours()>=19 || new Date().getHours()<7));
-$("bVoice").setAttribute("aria-pressed", S.voice);
-loadCams(map.getBounds().pad(0.5));
-// Link from a phone: index.html?to=41.69,44.80&name=ფილარმონია  → opens the route preview
-(() => {
-  const u = new URLSearchParams(location.search), to = (u.get("to")||"").split(",").map(Number);
-  if(to.length===2 && to.every(n=>!isNaN(n))) setTimeout(() => pickDest({name:u.get("name")||"დანიშნულება", addr:"", lat:to[0], lng:to[1]}), 1500);
-})();
+/* ============ simulation (?sim=1, or no GPS) ============ */
+function startSim(){
+  stopSim(); let i=0, off=0; const v=50/3.6, dt=.5;
+  S.simTimer = setInterval(() => { const P=S.path; if(!P || i>=P.length-1){ stopSim(); return; }
+    off += v*dt; while(i<P.length-1 && off>dist(P[i],P[i+1])){ off-=dist(P[i],P[i+1]); i++; } if(i>=P.length-1) return;
+    const a=P[i], b=P[i+1], f=off/(dist(a,b)||1); onPos({lat:a.lat+(b.lat-a.lat)*f, lng:a.lng+(b.lng-a.lng)*f}, v, bearing(a,b)); }, dt*1000);
 }
-</script>
-<script>
-// Leaflet: try several CDNs so one blocked host doesn't break the app
-(function(){
-  var srcs = [
-    "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
-    "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js",
-    "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
-  ];
-  function fail(){
-    var t = document.getElementById("toast");
-    t.textContent = "რუკის ბიბლიოთეკა ვერ ჩაიტვირთა. შეამოწმე ინტერნეტი და განაახლე გვერდი.";
-    t.hidden = false;
-  }
-  function load(i){
-    if(window.L) return startApp();
-    if(i >= srcs.length) return fail();
-    var s = document.createElement("script");
-    s.src = srcs[i];
-    s.onload = function(){ window.L ? startApp() : load(i+1); };
-    s.onerror = function(){ load(i+1); };
-    document.head.appendChild(s);
-  }
-  load(0);
-})();
+function stopSim(){ if(S.simTimer){ clearInterval(S.simTimer); S.simTimer=null; } }
+
+/* ============ boot ============ */
+applyLang(); route();
+// link from a phone: ?to=41.70,44.80&name=Philharmonic
+(() => { const to=(qs.get("to")||"").split(",").map(Number);
+  if(to.length===2 && to.every(n=>!isNaN(n)) && KEY){ location.hash="drive"; loadMaps().then(()=>pick({name:qs.get("name")||"📍", addr:"", lat:to[0], lng:to[1]})); } })();
 </script>
 </body>
 </html>
